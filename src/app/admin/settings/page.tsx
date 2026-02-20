@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { GraduationCap, LogOut, Menu, X, Settings, CheckCircle, AlertCircle, Loader2, Save, Building2, Target, BookOpen, Award, Users, Star, Phone, Globe, MapPin, Mail, BarChart3, Activity, FileText, Database, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Info, Shield, Eye, ScrollText, Globe2, Zap, GraduationCap as GraduationCapIcon, FolderOpen, Check, AlertTriangle, Upload, X as XIcon, ImagePlus } from 'lucide-react'
+import { GraduationCap, LogOut, Menu, X, CheckCircle, Loader2, Save, Building2, Target, BookOpen, Award, Users, Star, Phone, Globe, MapPin, BarChart3, Activity, FileText, Database, ChevronLeft, ChevronRight, Info, Eye, ScrollText, Globe2, Zap, GraduationCap as GraduationCapIcon, Upload, X as XIcon, ImagePlus, LayoutDashboard, ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -86,9 +85,9 @@ export default function AdminSettings() {
   const [settings, setSettings] = useState<SettingsData>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [activeTab, setActiveTab] = useState('school-info')
+  const [activeSection, setActiveSection] = useState('school-info')
 
-  // Tab 10: Program Content state
+  // Program Content state
   const [selectedProgram, setSelectedProgram] = useState<string>('')
   const [programContent, setProgramContent] = useState<ProgramContentData>({
     programCode: '',
@@ -120,7 +119,7 @@ export default function AdminSettings() {
   const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({})
   const [uploadingImage, setUploadingImage] = useState<string | null>(null)
 
-  // Tab 11: Visitor Statistics state
+  // Visitor Statistics state
   const [visitorStats, setVisitorStats] = useState<VisitorStats>({
     totalVisits: 0,
     todayVisits: 0,
@@ -128,7 +127,7 @@ export default function AdminSettings() {
   })
   const [loadingVisitor, setLoadingVisitor] = useState(false)
 
-  // Tab 12: User Logs state
+  // User Logs state
   const [userLogs, setUserLogs] = useState<UserLogEntry[]>([])
   const [loadingLogs, setLoadingLogs] = useState(false)
   const [logPage, setLogPage] = useState(1)
@@ -281,7 +280,7 @@ export default function AdminSettings() {
     setSettings(prev => ({ ...prev, [key]: value }))
   }
 
-  // Tab 10: Program Content functions
+  // Program Content functions
   const fetchProgramContent = useCallback(async (code: string) => {
     if (!code) return
     setLoadingProgram(true)
@@ -377,7 +376,6 @@ export default function AdminSettings() {
     formData.append('file', file)
 
     try {
-      // Simulate progress (in a real app, use XMLHttpRequest for progress tracking)
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => {
           const current = prev[field] || 0
@@ -435,7 +433,7 @@ export default function AdminSettings() {
     })
   }, [toast])
 
-  // Tab 11: Visitor Statistics functions
+  // Visitor Statistics functions
   const fetchVisitorStats = useCallback(async () => {
     setLoadingVisitor(true)
     try {
@@ -456,7 +454,7 @@ export default function AdminSettings() {
     }
   }, [toast])
 
-  // Tab 12: User Logs functions
+  // User Logs functions
   const fetchUserLogs = useCallback(async () => {
     setLoadingLogs(true)
     try {
@@ -484,6 +482,11 @@ export default function AdminSettings() {
     }
   }, [logPage, logLimit, logUserFilter, toast])
 
+  const handleSidebarClick = (section: string) => {
+    setActiveSection(section)
+    setMobileMenuOpen(false)
+  }
+
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
@@ -495,16 +498,16 @@ export default function AdminSettings() {
   }, [user, fetchSettings])
 
   useEffect(() => {
-    if (activeTab === 'visitor-stats' && user?.role === 'admin') {
+    if (activeSection === 'visitor-stats' && user?.role === 'admin') {
       fetchVisitorStats()
     }
-  }, [activeTab, user, fetchVisitorStats])
+  }, [activeSection, user, fetchVisitorStats])
 
   useEffect(() => {
-    if (activeTab === 'user-logs' && user?.role === 'admin') {
+    if (activeSection === 'user-logs' && user?.role === 'admin') {
       fetchUserLogs()
     }
-  }, [activeTab, user, fetchUserLogs])
+  }, [activeSection, user, fetchUserLogs])
 
   useEffect(() => {
     if (selectedProgram) {
@@ -549,7 +552,7 @@ export default function AdminSettings() {
 
             <div className="flex items-center gap-2 sm:gap-4">
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg">
-                <Shield className="w-4 h-4 text-muted-foreground" />
+                <LayoutDashboard className="w-4 h-4 text-muted-foreground" />
                 <span className="text-sm font-medium">{user?.username}</span>
                 <Badge variant="outline" className="text-xs">{user?.role}</Badge>
               </div>
@@ -573,150 +576,226 @@ export default function AdminSettings() {
         <aside
           className={`${
             mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-          } fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-border pt-20 transform transition-transform md:translate-x-0 md:static md:pt-0`}
+          } fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-border pt-20 transform transition-transform md:translate-x-0 md:static md:pt-0 overflow-y-auto max-h-screen`}
         >
-          <nav className="p-4 space-y-2">
+          <nav className="p-4 space-y-1">
             <Link
               href="/admin/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
               className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors hover:bg-muted text-foreground"
             >
-              <Settings size={20} />
+              <ArrowLeft size={20} />
               <span>Back to Dashboard</span>
             </Link>
+
+            <Separator className="my-2" />
+
+            <p className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Konten
+            </p>
+
+            <button
+              onClick={() => handleSidebarClick('school-info')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'school-info'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Building2 size={20} />
+              <span>Info Sekolah</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('vision-mission')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'vision-mission'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Target size={20} />
+              <span>Visi Misi</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('programs')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'programs'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <BookOpen size={20} />
+              <span>Program Keahlian</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('facilities')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'facilities'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Award size={20} />
+              <span>Fasilitas</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('ekskul')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'ekskul'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Users size={20} />
+              <span>Ekstrakurikuler</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('contact')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'contact'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Phone size={20} />
+              <span>Kontak</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('footer')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'footer'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Globe size={20} />
+              <span>Footer</span>
+            </button>
+
+            {canAccessProgramContent && (
+              <>
+                <Separator className="my-2" />
+                <p className="px-4 py-2 text-xs font-semibold text-yellow-600 uppercase tracking-wider">
+                  Program
+                </p>
+
+                <button
+                  onClick={() => handleSidebarClick('program-content')}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                    activeSection === 'program-content'
+                      ? 'bg-yellow-500 text-white'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <FileText size={20} />
+                  <span>Program Content</span>
+                </button>
+              </>
+            )}
+
+            <Separator className="my-2" />
+            <p className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Fitur
+            </p>
+
+            <button
+              onClick={() => handleSidebarClick('hybrid')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'hybrid'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <Zap size={20} />
+              <span>Hybrid Learning</span>
+            </button>
+
+            <button
+              onClick={() => handleSidebarClick('ppdb')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeSection === 'ppdb'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <ScrollText size={20} />
+              <span>PPDB</span>
+            </button>
+
+            {canAccessAll && (
+              <>
+                <Separator className="my-2" />
+                <p className="px-4 py-2 text-xs font-semibold text-blue-600 uppercase tracking-wider">
+                  Admin
+                </p>
+
+                <button
+                  onClick={() => handleSidebarClick('visitor-stats')}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                    activeSection === 'visitor-stats'
+                      ? 'bg-blue-900 text-white'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <BarChart3 size={20} />
+                  <span>Visitor Stats</span>
+                </button>
+
+                <button
+                  onClick={() => handleSidebarClick('user-logs')}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                    activeSection === 'user-logs'
+                      ? 'bg-blue-900 text-white'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <Activity size={20} />
+                  <span>User Logs</span>
+                </button>
+              </>
+            )}
           </nav>
         </aside>
 
         {/* Main Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
-            {/* Page Header */}
-            <div className="mb-6 md:mb-8">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold mb-2">Pengaturan Website</h1>
-                  <p className="text-foreground/60 text-sm md:text-base">
-                    Kelola semua konten website dari satu tempat
-                  </p>
-                </div>
-                <Badge variant="secondary" className="w-fit gap-1">
-                  <CheckCircle className="w-3 h-3" />
-                  <span>{isAdmin ? 'Admin Access' : 'Editor Access'}</span>
-                </Badge>
-              </div>
-            </div>
-
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-              {/* Tab Navigation */}
-              <ScrollArea className="w-full border rounded-lg p-2 bg-muted/30">
-                <div className="min-w-max pb-2">
-                  <div className="flex flex-wrap gap-2">
-                    {/* Content Settings Group */}
-                    <div className="flex items-center gap-2 px-3 py-2 bg-background rounded-lg border">
-                      <FolderOpen className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Konten</span>
-                      <Separator orientation="vertical" className="h-4 mx-1" />
+            {/* School Info Section */}
+            {activeSection === 'school-info' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Informasi Sekolah</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit informasi dasar dan identitas sekolah
+                      </p>
                     </div>
-                    <TabsTrigger value="school-info" className="text-xs py-2.5 px-4">
-                      <Building2 className="w-4 h-4 mr-2" />
-                      <span>Info Sekolah</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="vision-mission" className="text-xs py-2.5 px-4">
-                      <Target className="w-4 h-4 mr-2" />
-                      <span>Visi Misi</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="programs" className="text-xs py-2.5 px-4">
-                      <BookOpen className="w-4 h-4 mr-2" />
-                      <span>Program</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="facilities" className="text-xs py-2.5 px-4">
-                      <Award className="w-4 h-4 mr-2" />
-                      <span>Fasilitas</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="ekskul" className="text-xs py-2.5 px-4">
-                      <Users className="w-4 h-4 mr-2" />
-                      <span>Ekskul</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="contact" className="text-xs py-2.5 px-4">
-                      <Phone className="w-4 h-4 mr-2" />
-                      <span>Kontak</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="footer" className="text-xs py-2.5 px-4">
-                      <Globe className="w-4 h-4 mr-2" />
-                      <span>Footer</span>
-                    </TabsTrigger>
-
-                    {/* Program Settings Group */}
-                    {canAccessProgramContent && (
-                      <>
-                        <div className="flex items-center gap-2 px-3 py-2 bg-background rounded-lg border ml-2">
-                          <GraduationCapIcon className="w-4 h-4 text-yellow-600" />
-                          <span className="text-xs font-medium text-yellow-600 uppercase tracking-wide">Program</span>
-                          <Separator orientation="vertical" className="h-4 mx-1" />
-                        </div>
-                        <TabsTrigger value="program-content" className="text-xs py-2.5 px-4 bg-yellow-500 hover:bg-yellow-600 text-white data-[state=active]:bg-yellow-600">
-                          <FileText className="w-4 h-4 mr-2" />
-                          <span>Konten Program</span>
-                        </TabsTrigger>
-                      </>
-                    )}
-
-                    {/* PPDB & Features Group */}
-                    <div className="flex items-center gap-2 px-3 py-2 bg-background rounded-lg border ml-2">
-                      <Zap className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Fitur</span>
-                      <Separator orientation="vertical" className="h-4 mx-1" />
-                    </div>
-                    <TabsTrigger value="hybrid" className="text-xs py-2.5 px-4">
-                      <Star className="w-4 h-4 mr-2" />
-                      <span>Hybrid</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="ppdb" className="text-xs py-2.5 px-4">
-                      <Star className="w-4 h-4 mr-2" />
-                      <span>PPDB</span>
-                    </TabsTrigger>
-
-                    {/* Admin Only Group */}
-                    {canAccessAll && (
-                      <>
-                        <div className="flex items-center gap-2 px-3 py-2 bg-background rounded-lg border ml-2">
-                          <Eye className="w-4 h-4 text-blue-600" />
-                          <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">Admin</span>
-                          <Separator orientation="vertical" className="h-4 mx-1" />
-                        </div>
-                        <TabsTrigger value="visitor-stats" className="text-xs py-2.5 px-4 bg-blue-900 hover:bg-blue-800 text-white data-[state=active]:bg-blue-800">
-                          <BarChart3 className="w-4 h-4 mr-2" />
-                          <span>Statistik</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="user-logs" className="text-xs py-2.5 px-4 bg-blue-900 hover:bg-blue-800 text-white data-[state=active]:bg-blue-800">
-                          <Activity className="w-4 h-4 mr-2" />
-                          <span>Logs</span>
-                        </TabsTrigger>
-                      </>
-                    )}
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <CheckCircle className="w-3 h-3" />
+                      <span>Wajib diisi</span>
+                    </Badge>
                   </div>
                 </div>
-              </ScrollArea>
 
-              {/* School Info Tab */}
-              <TabsContent value="school-info">
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Building2 size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Informasi Sekolah</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit informasi dasar dan identitas sekolah
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Building2 size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Info className="w-3 h-3 mr-1" />
-                        Wajib diisi
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Data Sekolah</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola informasi dasar sekolah
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-8">
@@ -832,28 +911,39 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Vision & Mission Tab */}
-              <TabsContent value="vision-mission">
+            {/* Vision & Mission Section */}
+            {activeSection === 'vision-mission' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Visi & Misi</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit visi dan misi sekolah
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Info className="w-3 h-3" />
+                      <span>Penting</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Target size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Visi & Misi</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit visi dan misi sekolah
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Target size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Info className="w-3 h-3 mr-1" />
-                        Penting
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Visi & Misi Sekolah</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola visi dan misi sekolah
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-8">
@@ -936,28 +1026,39 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Programs Tab */}
-              <TabsContent value="programs">
+            {/* Programs Section */}
+            {activeSection === 'programs' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Program Keahlian</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit informasi 6 program keahlian
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Info className="w-3 h-3" />
+                      <span>6 Program</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <BookOpen size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Program Keahlian</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit informasi 6 program keahlian
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <BookOpen size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Info className="w-3 h-3 mr-1" />
-                        6 Program
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Program Keahlian</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola informasi program keahlian
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
@@ -1039,28 +1140,39 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Facilities Tab */}
-              <TabsContent value="facilities">
+            {/* Facilities Section */}
+            {activeSection === 'facilities' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Fasilitas Unggulan</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit 8 fasilitas unggulan sekolah
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Info className="w-3 h-3" />
+                      <span>8 Fasilitas</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Award size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Fasilitas Unggulan</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit 8 fasilitas unggulan sekolah
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Award size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Info className="w-3 h-3 mr-1" />
-                        8 Fasilitas
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Fasilitas Sekolah</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola fasilitas unggulan sekolah
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
@@ -1113,28 +1225,39 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Ekstrakurikuler Tab */}
-              <TabsContent value="ekskul">
+            {/* Ekstrakurikuler Section */}
+            {activeSection === 'ekskul' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Ekstrakurikuler</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit 8 kegiatan ekstrakurikuler
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Info className="w-3 h-3" />
+                      <span>8 Kegiatan</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Users size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Ekstrakurikuler</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit 8 kegiatan ekstrakurikuler
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Users size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Info className="w-3 h-3 mr-1" />
-                        8 Kegiatan
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Ekstrakurikuler</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola kegiatan ekstrakurikuler
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
@@ -1187,28 +1310,266 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Hybrid Learning Tab */}
-              <TabsContent value="hybrid">
+            {/* Contact Section */}
+            {activeSection === 'contact' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Kontak & Sosial Media</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit kontak dan link sosial media sekolah
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Globe2 className="w-3 h-3" />
+                      <span>Media</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Star size={28} />
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Phone size={28} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Kontak & Media</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola kontak dan sosial media
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-8">
+                    {/* Social Media Section */}
+                    <div className="space-y-6">
+                      <div className="flex items-center gap-2 pb-2 border-b">
+                        <Globe className="w-5 h-5 text-blue-900" />
+                        <h3 className="text-lg font-semibold">Link Sosial Media</h3>
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="contact_whatsapp" className="font-medium flex items-center gap-2">
+                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-green-500 text-white border-green-500 text-[10px]">WA</Badge>
+                            WhatsApp
+                          </Label>
+                          <Input
+                            id="contact_whatsapp"
+                            value={settings.contact_whatsapp || ''}
+                            onChange={(e) => handleInputChange('contact_whatsapp', e.target.value)}
+                            placeholder="Contoh: 085158333064"
+                            className="text-base"
+                          />
                         </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Program Unggulan</CardTitle>
-                          <CardDescription className="text-yellow-100 mt-1">
-                            Edit program Hybrid Learning dan fitur-fiturnya
-                          </CardDescription>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="contact_tiktok" className="font-medium flex items-center gap-2">
+                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-black text-white border-black text-[10px]">TT</Badge>
+                            TikTok URL
+                          </Label>
+                          <Input
+                            id="contact_tiktok"
+                            value={settings.contact_tiktok || ''}
+                            onChange={(e) => handleInputChange('contact_tiktok', e.target.value)}
+                            placeholder="https://tiktok.com/@username"
+                            className="text-base"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="contact_instagram" className="font-medium flex items-center gap-2">
+                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-gradient-to-r from-purple-500 to-pink-500 text-white border-transparent text-[10px]">IG</Badge>
+                            Instagram URL
+                          </Label>
+                          <Input
+                            id="contact_instagram"
+                            value={settings.contact_instagram || ''}
+                            onChange={(e) => handleInputChange('contact_instagram', e.target.value)}
+                            placeholder="https://instagram.com/username"
+                            className="text-base"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="contact_youtube" className="font-medium flex items-center gap-2">
+                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-red-600 text-white border-red-600 text-[10px]">YT</Badge>
+                            YouTube URL
+                          </Label>
+                          <Input
+                            id="contact_youtube"
+                            value={settings.contact_youtube || ''}
+                            onChange={(e) => handleInputChange('contact_youtube', e.target.value)}
+                            placeholder="https://youtube.com/@username"
+                            className="text-base"
+                          />
                         </div>
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Zap className="w-3 h-3 mr-1" />
-                        Unggulan
-                      </Badge>
+                    </div>
+
+                    {/* Maps Section */}
+                    <div className="space-y-6">
+                      <div className="flex items-center gap-2 pb-2 border-b">
+                        <MapPin className="w-5 h-5 text-blue-900" />
+                        <h3 className="text-lg font-semibold">Peta Lokasi</h3>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="contact_maps" className="font-medium">Google Maps Embed URL</Label>
+                        <Textarea
+                          id="contact_maps"
+                          value={settings.contact_maps || ''}
+                          onChange={(e) => handleInputChange('contact_maps', e.target.value)}
+                          placeholder="Masukkan URL embed Google Maps"
+                          rows={3}
+                          className="text-base"
+                        />
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Info className="w-3 h-3" />
+                          Dapatkan URL embed dari Google Maps → Share → Embed a map
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Save Button */}
+                    <div className="flex items-center justify-end pt-4 border-t">
+                      <Button
+                        onClick={() => saveSection(['contact_whatsapp', 'contact_tiktok', 'contact_instagram', 'contact_youtube', 'contact_maps'])}
+                        disabled={saving}
+                        size="lg"
+                        className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
+                      >
+                        {saving ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Menyimpan...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4" />
+                            <span>Simpan Perubahan</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
+
+            {/* Footer Section */}
+            {activeSection === 'footer' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Informasi Footer</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit teks yang ditampilkan di footer website
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <Card className="border-2">
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Globe size={28} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Footer Info</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Kelola teks footer
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-8">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 pb-2 border-b">
+                        <ScrollText className="w-5 h-5 text-blue-900" />
+                        <h3 className="text-lg font-semibold">Tentang Sekolah</h3>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="footer_about" className="font-medium">Teks Footer / Tentang</Label>
+                        <Textarea
+                          id="footer_about"
+                          value={settings.footer_about || ''}
+                          onChange={(e) => handleInputChange('footer_about', e.target.value)}
+                          placeholder="Masukkan deskripsi singkat tentang sekolah yang akan ditampilkan di footer"
+                          rows={4}
+                          className="text-base"
+                        />
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Info className="w-3 h-3" />
+                          Teks ini akan muncul di bagian bawah setiap halaman
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Save Button */}
+                    <div className="flex items-center justify-end pt-4 border-t">
+                      <Button
+                        onClick={() => saveSection(['footer_about'])}
+                        disabled={saving}
+                        size="lg"
+                        className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
+                      >
+                        {saving ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Menyimpan...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4" />
+                            <span>Simpan Perubahan</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
+
+            {/* Hybrid Learning Section */}
+            {activeSection === 'hybrid' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Program Hybrid Learning</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit program Hybrid Learning dan fitur-fiturnya
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Zap className="w-3 h-3" />
+                      <span>Unggulan</span>
+                    </Badge>
+                  </div>
+                </div>
+
+                <Card className="border-2">
+                  <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Star size={28} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Program Unggulan</CardTitle>
+                        <CardDescription className="text-yellow-100 mt-1">
+                          Kelola program Hybrid Learning
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-8">
@@ -1302,28 +1663,39 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* PPDB Tab */}
-              <TabsContent value="ppdb">
+            {/* PPDB Section */}
+            {activeSection === 'ppdb' && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Informasi PPDB/SPMB</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit informasi pendaftaran dan beasiswa
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Info className="w-3 h-3" />
+                      <span>Penting</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <ScrollText size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Informasi PPDB/SPMB</CardTitle>
-                          <CardDescription className="text-yellow-100 mt-1">
-                            Edit informasi pendaftaran dan beasiswa
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <ScrollText size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <AlertTriangle className="w-3 h-3 mr-1" />
-                        Penting
-                      </Badge>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Informasi PPDB</CardTitle>
+                        <CardDescription className="text-yellow-100 mt-1">
+                          Kelola informasi pendaftaran
+                        </CardDescription>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-8">
@@ -1448,911 +1820,733 @@ export default function AdminSettings() {
                     </div>
                   </CardContent>
                 </Card>
-              </TabsContent>
+              </>
+            )}
 
-              {/* Contact Tab */}
-              <TabsContent value="contact">
+            {/* Program Content Section */}
+            {activeSection === 'program-content' && canAccessProgramContent && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Konten Program Keahlian</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Edit konten lengkap untuk setiap program keahlian
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <ScrollText className="w-3 h-3" />
+                      <span>Detail</span>
+                    </Badge>
+                  </div>
+                </div>
+
                 <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Phone size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Kontak & Sosial Media</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit kontak dan link sosial media sekolah
-                          </CardDescription>
-                        </div>
+                  <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <FileText size={28} />
                       </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                        <Globe2 className="w-3 h-3 mr-1" />
-                        Media
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-8">
-                    {/* Social Media Section */}
-                    <div className="space-y-6">
-                      <div className="flex items-center gap-2 pb-2 border-b">
-                        <Globe className="w-5 h-5 text-blue-900" />
-                        <h3 className="text-lg font-semibold">Link Sosial Media</h3>
-                      </div>
-
-                      <div className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="contact_whatsapp" className="font-medium flex items-center gap-2">
-                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-green-500 text-white border-green-500 text-[10px]">WA</Badge>
-                            WhatsApp
-                          </Label>
-                          <Input
-                            id="contact_whatsapp"
-                            value={settings.contact_whatsapp || ''}
-                            onChange={(e) => handleInputChange('contact_whatsapp', e.target.value)}
-                            placeholder="Contoh: 085158333064"
-                            className="text-base"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="contact_tiktok" className="font-medium flex items-center gap-2">
-                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-black text-white border-black text-[10px]">TT</Badge>
-                            TikTok URL
-                          </Label>
-                          <Input
-                            id="contact_tiktok"
-                            value={settings.contact_tiktok || ''}
-                            onChange={(e) => handleInputChange('contact_tiktok', e.target.value)}
-                            placeholder="https://tiktok.com/@username"
-                            className="text-base"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="contact_instagram" className="font-medium flex items-center gap-2">
-                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-gradient-to-r from-purple-500 to-pink-500 text-white border-transparent text-[10px]">IG</Badge>
-                            Instagram URL
-                          </Label>
-                          <Input
-                            id="contact_instagram"
-                            value={settings.contact_instagram || ''}
-                            onChange={(e) => handleInputChange('contact_instagram', e.target.value)}
-                            placeholder="https://instagram.com/username"
-                            className="text-base"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="contact_youtube" className="font-medium flex items-center gap-2">
-                            <Badge variant="outline" className="w-6 h-6 flex items-center justify-center rounded bg-red-600 text-white border-red-600 text-[10px]">YT</Badge>
-                            YouTube URL
-                          </Label>
-                          <Input
-                            id="contact_youtube"
-                            value={settings.contact_youtube || ''}
-                            onChange={(e) => handleInputChange('contact_youtube', e.target.value)}
-                            placeholder="https://youtube.com/@username"
-                            className="text-base"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Maps Section */}
-                    <div className="space-y-6">
-                      <div className="flex items-center gap-2 pb-2 border-b">
-                        <MapPin className="w-5 h-5 text-blue-900" />
-                        <h3 className="text-lg font-semibold">Peta Lokasi</h3>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="contact_maps" className="font-medium">Google Maps Embed URL</Label>
-                        <Textarea
-                          id="contact_maps"
-                          value={settings.contact_maps || ''}
-                          onChange={(e) => handleInputChange('contact_maps', e.target.value)}
-                          placeholder="Masukkan URL embed Google Maps"
-                          rows={3}
-                          className="text-base"
-                        />
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Info className="w-3 h-3" />
-                          Dapatkan URL embed dari Google Maps → Share → Embed a map
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Save Button */}
-                    <div className="flex items-center justify-end pt-4 border-t">
-                      <Button
-                        onClick={() => saveSection(['contact_whatsapp', 'contact_tiktok', 'contact_instagram', 'contact_youtube', 'contact_maps'])}
-                        disabled={saving}
-                        size="lg"
-                        className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
-                      >
-                        {saving ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Menyimpan...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4" />
-                            <span>Simpan Perubahan</span>
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {/* Footer Tab */}
-              <TabsContent value="footer">
-                <Card className="border-2">
-                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/10 rounded-lg">
-                          <Globe size={28} />
-                        </div>
-                        <div>
-                          <CardTitle className="text-xl md:text-2xl">Informasi Footer</CardTitle>
-                          <CardDescription className="text-blue-100 mt-1">
-                            Edit teks yang ditampilkan di footer website
-                          </CardDescription>
-                        </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Program Content</CardTitle>
+                        <CardDescription className="text-yellow-100 mt-1">
+                          Kelola konten detail program
+                        </CardDescription>
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-6 space-y-8">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 pb-2 border-b">
-                        <ScrollText className="w-5 h-5 text-blue-900" />
-                        <h3 className="text-lg font-semibold">Tentang Sekolah</h3>
+                  <CardContent className="p-6 space-y-6">
+                    {/* Program Selector */}
+                    <Card className="border-2 border-yellow-200 bg-yellow-50/50">
+                      <CardContent className="p-6 space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="program-select" className="font-medium flex items-center gap-2">
+                            <GraduationCapIcon className="w-4 h-4 text-yellow-600" />
+                            Pilih Program Keahlian
+                          </Label>
+                          <Select value={selectedProgram} onValueChange={setSelectedProgram}>
+                            <SelectTrigger id="program-select" className="text-base">
+                              <SelectValue placeholder="Pilih program keahlian untuk mengedit kontennya" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {programs.map((program) => (
+                                <SelectItem key={program.code} value={program.code}>
+                                  {program.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {loadingProgram && (
+                      <div className="flex flex-col items-center justify-center py-12">
+                        <Loader2 className="w-12 h-12 animate-spin text-yellow-500 mb-4" />
+                        <p className="text-muted-foreground">Memuat konten program...</p>
                       </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="footer_about" className="font-medium">Teks Footer / Tentang</Label>
-                        <Textarea
-                          id="footer_about"
-                          value={settings.footer_about || ''}
-                          onChange={(e) => handleInputChange('footer_about', e.target.value)}
-                          placeholder="Masukkan deskripsi singkat tentang sekolah yang akan ditampilkan di footer"
-                          rows={4}
-                          className="text-base"
-                        />
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Info className="w-3 h-3" />
-                          Teks ini akan muncul di bagian bawah setiap halaman
-                        </p>
-                      </div>
-                    </div>
+                    )}
 
-                    {/* Save Button */}
-                    <div className="flex items-center justify-end pt-4 border-t">
-                      <Button
-                        onClick={() => saveSection(['footer_about'])}
-                        disabled={saving}
-                        size="lg"
-                        className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
-                      >
-                        {saving ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Menyimpan...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4" />
-                            <span>Simpan Perubahan</span>
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {/* Tab 10: Program Content */}
-              {canAccessProgramContent && (
-                <TabsContent value="program-content">
-                  <Card className="border-2">
-                    <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white space-y-2">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white/10 rounded-lg">
-                            <FileText size={28} />
-                          </div>
-                          <div>
-                            <CardTitle className="text-xl md:text-2xl">Konten Program Keahlian</CardTitle>
-                            <CardDescription className="text-yellow-100 mt-1">
-                              Edit konten lengkap untuk setiap program keahlian
-                            </CardDescription>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                          <ScrollText className="w-3 h-3 mr-1" />
-                          Detail
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-6 space-y-6">
-                      {/* Program Selector */}
-                      <Card className="border-2 border-yellow-200 bg-yellow-50/50">
-                        <CardContent className="p-6 space-y-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="program-select" className="font-medium flex items-center gap-2">
-                              <GraduationCapIcon className="w-4 h-4 text-yellow-600" />
-                              Pilih Program Keahlian
-                            </Label>
-                            <Select value={selectedProgram} onValueChange={setSelectedProgram}>
-                              <SelectTrigger id="program-select" className="text-base">
-                                <SelectValue placeholder="Pilih program keahlian untuk mengedit kontennya" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {programs.map((program) => (
-                                  <SelectItem key={program.code} value={program.code}>
-                                    {program.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {loadingProgram && (
-                        <div className="flex flex-col items-center justify-center py-12">
-                          <Loader2 className="w-12 h-12 animate-spin text-yellow-500 mb-4" />
-                          <p className="text-muted-foreground">Memuat konten program...</p>
-                        </div>
-                      )}
-
-                      {selectedProgram && !loadingProgram && (
-                        <div className="space-y-6">
-                          {/* Basic Info */}
-                          <Card className="border-2">
-                            <CardHeader className="bg-muted/50 pb-3">
-                              <CardTitle className="text-base flex items-center gap-2">
-                                <Info className="w-4 h-4" />
-                                Informasi Dasar
-                              </CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-4 space-y-4">
-                              <div className="space-y-2">
-                                <Label htmlFor="program-title" className="font-medium">Judul Program</Label>
-                                <Input
-                                  id="program-title"
-                                  value={programContent.title}
-                                  onChange={(e) => setProgramContent(prev => ({ ...prev, title: e.target.value }))}
-                                  placeholder="Masukkan judul program"
-                                  className="text-base"
-                                />
-                              </div>
-
-                              <div className="space-y-2">
-                                <Label htmlFor="program-description" className="font-medium">Deskripsi Singkat</Label>
-                                <Textarea
-                                  id="program-description"
-                                  value={programContent.description}
-                                  onChange={(e) => setProgramContent(prev => ({ ...prev, description: e.target.value }))}
-                                  placeholder="Masukkan deskripsi singkat program"
-                                  rows={3}
-                                  className="text-base"
-                                />
-                              </div>
-                            </CardContent>
-                          </Card>
-
-                          <Accordion type="multiple" className="w-full space-y-3">
-                            {/* Vision */}
-                            <AccordionItem value="vision" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Target className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Visi Program</span>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.vision}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, vision: e.target.value }))}
-                                    placeholder="Masukkan visi program"
-                                    rows={4}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Goals */}
-                            <AccordionItem value="goals" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <CheckCircle className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Tujuan Program</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.goals}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, goals: e.target.value }))}
-                                    placeholder="Masukkan tujuan program, satu per baris"
-                                    rows={5}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Competencies */}
-                            <AccordionItem value="competencies" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Award className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Kompetensi Inti</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.competencies}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, competencies: e.target.value }))}
-                                    placeholder="Masukkan kompetensi, satu per baris"
-                                    rows={8}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Subjects */}
-                            <AccordionItem value="subjects" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <BookOpen className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Mata Pelajaran</span>
-                                  <Badge variant="outline" className="text-[10px]">Format: Nama - Deskripsi</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.subjects}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, subjects: e.target.value }))}
-                                    placeholder="Contoh: Sistem Komputer - Mempelajari dasar komputer"
-                                    rows={6}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Jobs */}
-                            <AccordionItem value="jobs" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Users className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Peluang Kerja</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.jobs}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, jobs: e.target.value }))}
-                                    placeholder="Masukkan peluang kerja, satu per baris"
-                                    rows={8}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Majors */}
-                            <AccordionItem value="majors" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <GraduationCapIcon className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Peluang Kuliah/Jurusan</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.majors}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, majors: e.target.value }))}
-                                    placeholder="Masukkan jurusan kuliah, satu per baris"
-                                    rows={8}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Partners */}
-                            <AccordionItem value="partners" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Building2 className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Mitra Industri / Tempat PKL</span>
-                                  <Badge variant="outline" className="text-[10px]">Format: Nama - Tipe</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.partners}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, partners: e.target.value }))}
-                                    placeholder="Contoh: PT Telkom - Perusahaan Telekomunikasi"
-                                    rows={6}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Facilities */}
-                            <AccordionItem value="facilities" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Award className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Fasilitas Program</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.facilities}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, facilities: e.target.value }))}
-                                    placeholder="Masukkan fasilitas, satu per baris"
-                                    rows={6}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Achievements */}
-                            <AccordionItem value="achievements" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Star className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Prestasi</span>
-                                  <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.achievements}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, achievements: e.target.value }))}
-                                    placeholder="Masukkan prestasi, satu per baris"
-                                    rows={5}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Certifications */}
-                            <AccordionItem value="certifications" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <CheckCircle className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Sertifikasi</span>
-                                  <Badge variant="outline" className="text-[10px]">Format: Nama - Level</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.certifications}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, certifications: e.target.value }))}
-                                    placeholder="Contoh: MTCNA - Basic"
-                                    rows={5}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Gallery Images */}
-                            <AccordionItem value="gallery" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <ImagePlus className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Galeri Foto</span>
-                                  <Badge variant="outline" className="text-[10px]">8 Foto</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-4">
-                                  <p className="text-sm text-muted-foreground">
-                                    Unggah 8 foto galeri untuk program ini (maksimal 5MB per foto, format: JPG, PNG, WEBP)
-                                  </p>
-                                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
-                                      const field = `gallery_${num}` as keyof ProgramContentData
-                                      const imageUrl = programContent[field] as string
-                                      const isUploading = uploadingImage === field
-                                      const progress = uploadProgress[field] || 0
-
-                                      return (
-                                        <Card key={num} className="border-2">
-                                          <CardContent className="p-3 space-y-2">
-                                            <div className="flex items-center justify-between">
-                                              <Label className="text-sm font-medium">Foto {num}</Label>
-                                              {imageUrl && (
-                                                <Button
-                                                  type="button"
-                                                  variant="ghost"
-                                                  size="sm"
-                                                  onClick={() => handleRemoveImage(field)}
-                                                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                                >
-                                                  <XIcon className="w-4 h-4" />
-                                                </Button>
-                                              )}
-                                            </div>
-
-                                            {imageUrl ? (
-                                              <div className="relative aspect-square rounded-lg overflow-hidden border-2 border-border group">
-                                                <img
-                                                  src={imageUrl}
-                                                  alt={`Gallery ${num}`}
-                                                  className="w-full h-full object-cover"
-                                                />
-                                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                  <label
-                                                    htmlFor={`upload-${field}`}
-                                                    className="cursor-pointer flex items-center gap-2 bg-white/90 text-foreground px-3 py-2 rounded-lg text-sm font-medium hover:bg-white"
-                                                  >
-                                                    <Upload className="w-4 h-4" />
-                                                    Ganti
-                                                  </label>
-                                                </div>
-                                                <input
-                                                  id={`upload-${field}`}
-                                                  type="file"
-                                                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                                                  className="hidden"
-                                                  onChange={(e) => {
-                                                    const file = e.target.files?.[0]
-                                                    if (file) handleImageUpload(field, file)
-                                                  }}
-                                                  disabled={isUploading}
-                                                />
-                                              </div>
-                                            ) : (
-                                              <div className="relative aspect-square rounded-lg border-2 border-dashed border-border hover:border-yellow-500 transition-colors flex flex-col items-center justify-center bg-muted/30">
-                                                {isUploading ? (
-                                                  <div className="flex flex-col items-center gap-2">
-                                                    <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
-                                                    <span className="text-xs text-muted-foreground">{progress}%</span>
-                                                  </div>
-                                                ) : (
-                                                  <label
-                                                    htmlFor={`upload-${field}`}
-                                                    className="cursor-pointer flex flex-col items-center gap-2 p-4 w-full h-full"
-                                                  >
-                                                    <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-full flex items-center justify-center">
-                                                      <Upload className="w-6 h-6 text-yellow-600 dark:text-yellow-500" />
-                                                    </div>
-                                                    <span className="text-xs text-muted-foreground text-center">
-                                                      Klik untuk unggah
-                                                    </span>
-                                                  </label>
-                                                )}
-                                                <input
-                                                  id={`upload-${field}`}
-                                                  type="file"
-                                                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                                                  className="hidden"
-                                                  onChange={(e) => {
-                                                    const file = e.target.files?.[0]
-                                                    if (file) handleImageUpload(field, file)
-                                                  }}
-                                                  disabled={isUploading}
-                                                />
-                                              </div>
-                                            )}
-                                          </CardContent>
-                                        </Card>
-                                      )
-                                    })}
-                                  </div>
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-
-                            {/* Testimonials */}
-                            <AccordionItem value="testimonials" className="border-2 rounded-lg px-4">
-                              <AccordionTrigger className="hover:no-underline py-4">
-                                <div className="flex items-center gap-3">
-                                  <Users className="w-5 h-5 text-yellow-600" />
-                                  <span className="font-semibold">Testimoni Alumni</span>
-                                  <Badge variant="outline" className="text-[10px]">Format: Nama - Testimoni</Badge>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="pt-4 pb-2">
-                                <div className="space-y-2">
-                                  <Textarea
-                                    value={programContent.testimonials}
-                                    onChange={(e) => setProgramContent(prev => ({ ...prev, testimonials: e.target.value }))}
-                                    placeholder="Contoh: Ahmad - Lulusan 2023 sangat puas"
-                                    rows={5}
-                                    className="text-base"
-                                  />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          </Accordion>
-
-                          {/* Save Button */}
-                          <div className="flex items-center justify-end pt-4 border-t">
-                            <Button
-                              onClick={saveProgramContent}
-                              disabled={savingProgram}
-                              size="lg"
-                              className="bg-yellow-500 hover:bg-yellow-600 text-white gap-2 w-full md:w-auto"
-                            >
-                              {savingProgram ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Menyimpan...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Save className="w-4 h-4" />
-                                  <span>Simpan Konten Program</span>
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              )}
-
-              {/* Tab 11: Visitor Statistics */}
-              {canAccessAll && (
-                <TabsContent value="visitor-stats">
-                  <Card className="border-2">
-                    <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white/10 rounded-lg">
-                            <BarChart3 size={28} />
-                          </div>
-                          <div>
-                            <CardTitle className="text-xl md:text-2xl">Statistik Pengunjung</CardTitle>
-                            <CardDescription className="text-blue-100 mt-1">
-                              Statistik kunjungan website secara real-time
-                            </CardDescription>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                          <Eye className="w-3 h-3 mr-1" />
-                          Admin Only
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-6">
-                      {loadingVisitor ? (
-                        <div className="flex flex-col items-center justify-center py-12">
-                          <Loader2 className="w-12 h-12 animate-spin text-blue-900 mb-4" />
-                          <p className="text-muted-foreground">Memuat statistik...</p>
-                        </div>
-                      ) : (
-                        <div className="grid md:grid-cols-3 gap-6">
-                          <Card className="border-2 border-l-4 border-l-blue-900 hover:shadow-lg transition-shadow">
-                            <CardContent className="p-6">
-                              <div className="flex items-center justify-between">
-                                <div className="space-y-2">
-                                  <p className="text-sm font-medium text-foreground/60">Total Kunjungan</p>
-                                  <p className="text-4xl font-bold text-blue-900">
-                                    {visitorStats.totalVisits.toLocaleString()}
-                                  </p>
-                                  <Badge variant="outline" className="text-xs">Semua waktu</Badge>
-                                </div>
-                                <Database className="w-16 h-16 text-blue-900/20" />
-                              </div>
-                            </CardContent>
-                          </Card>
-
-                          <Card className="border-2 border-l-4 border-l-yellow-500 hover:shadow-lg transition-shadow">
-                            <CardContent className="p-6">
-                              <div className="flex items-center justify-between">
-                                <div className="space-y-2">
-                                  <p className="text-sm font-medium text-foreground/60">Kunjungan Hari Ini</p>
-                                  <p className="text-4xl font-bold text-yellow-600">
-                                    {visitorStats.todayVisits.toLocaleString()}
-                                  </p>
-                                  <Badge variant="outline" className="text-xs">Hari ini</Badge>
-                                </div>
-                                <Activity className="w-16 h-16 text-yellow-500/20" />
-                              </div>
-                            </CardContent>
-                          </Card>
-
-                          <Card className="border-2 border-l-4 border-l-blue-900 hover:shadow-lg transition-shadow">
-                            <CardContent className="p-6">
-                              <div className="flex items-center justify-between">
-                                <div className="space-y-2">
-                                  <p className="text-sm font-medium text-foreground/60">Kunjungan Bulan Ini</p>
-                                  <p className="text-4xl font-bold text-blue-900">
-                                    {visitorStats.monthVisits.toLocaleString()}
-                                  </p>
-                                  <Badge variant="outline" className="text-xs">Bulan ini</Badge>
-                                </div>
-                                <BarChart3 className="w-16 h-16 text-blue-900/20" />
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              )}
-
-              {/* Tab 12: User Activity Logs */}
-              {canAccessAll && (
-                <TabsContent value="user-logs">
-                  <Card className="border-2">
-                    <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white space-y-2">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white/10 rounded-lg">
-                            <Activity size={28} />
-                          </div>
-                          <div>
-                            <CardTitle className="text-xl md:text-2xl">Log Aktivitas User</CardTitle>
-                            <CardDescription className="text-blue-100 mt-1">
-                              Riwayat aktivitas pengguna sistem
-                            </CardDescription>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
-                          <Eye className="w-3 h-3 mr-1" />
-                          Admin Only
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-6">
+                    {selectedProgram && !loadingProgram && (
                       <div className="space-y-6">
-                        {/* Filter Section */}
-                        <Card className="border-2 bg-muted/30">
-                          <CardContent className="p-4">
-                            <div className="flex flex-col sm:flex-row gap-4">
-                              <div className="flex-1 space-y-2">
-                                <Label htmlFor="user-filter" className="font-medium">Filter Berdasarkan User ID</Label>
-                                <Input
-                                  id="user-filter"
-                                  value={logUserFilter}
-                                  onChange={(e) => setLogUserFilter(e.target.value)}
-                                  placeholder="Masukkan user ID untuk filter"
-                                  className="text-base"
-                                />
-                              </div>
-                              <div className="flex items-end gap-2">
-                                <Button
-                                  onClick={() => setLogPage(1)}
-                                  className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
-                                  size="lg"
-                                >
-                                  <Activity className="w-4 h-4" />
-                                  Filter
-                                </Button>
-                              </div>
+                        {/* Basic Info */}
+                        <Card className="border-2">
+                          <CardHeader className="bg-muted/50 pb-3">
+                            <CardTitle className="text-base flex items-center gap-2">
+                              <Info className="w-4 h-4" />
+                              Informasi Dasar
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent className="pt-4 space-y-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="program-title" className="font-medium">Judul Program</Label>
+                              <Input
+                                id="program-title"
+                                value={programContent.title}
+                                onChange={(e) => setProgramContent(prev => ({ ...prev, title: e.target.value }))}
+                                placeholder="Masukkan judul program"
+                                className="text-base"
+                              />
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label htmlFor="program-description" className="font-medium">Deskripsi Singkat</Label>
+                              <Textarea
+                                id="program-description"
+                                value={programContent.description}
+                                onChange={(e) => setProgramContent(prev => ({ ...prev, description: e.target.value }))}
+                                placeholder="Masukkan deskripsi singkat program"
+                                rows={3}
+                                className="text-base"
+                              />
                             </div>
                           </CardContent>
                         </Card>
 
-                        {loadingLogs ? (
-                          <div className="flex flex-col items-center justify-center py-12">
-                            <Loader2 className="w-12 h-12 animate-spin text-blue-900 mb-4" />
-                            <p className="text-muted-foreground">Memuat log aktivitas...</p>
-                          </div>
-                        ) : (
-                          <>
-                            {/* Logs Table */}
-                            <div className="border-2 rounded-lg overflow-hidden">
-                              <ScrollArea className="max-h-96">
-                                <table className="w-full">
-                                  <thead className="bg-muted sticky top-0">
-                                    <tr>
-                                      <th className="px-4 py-3 text-left text-sm font-semibold">Timestamp</th>
-                                      <th className="px-4 py-3 text-left text-sm font-semibold">User ID</th>
-                                      <th className="px-4 py-3 text-left text-sm font-semibold">Username</th>
-                                      <th className="px-4 py-3 text-left text-sm font-semibold">Action</th>
-                                      <th className="px-4 py-3 text-left text-sm font-semibold">Details</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {userLogs.length === 0 ? (
-                                      <tr>
-                                        <td colSpan={5} className="px-4 py-12 text-center">
-                                          <div className="flex flex-col items-center gap-3">
-                                            <Activity className="w-12 h-12 text-muted-foreground/30" />
-                                            <p className="text-muted-foreground">Tidak ada data log</p>
+                        <Accordion type="multiple" className="w-full space-y-3">
+                          {/* Vision */}
+                          <AccordionItem value="vision" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Target className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Visi Program</span>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.vision}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, vision: e.target.value }))}
+                                  placeholder="Masukkan visi program"
+                                  rows={4}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Goals */}
+                          <AccordionItem value="goals" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Tujuan Program</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.goals}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, goals: e.target.value }))}
+                                  placeholder="Masukkan tujuan program, satu per baris"
+                                  rows={5}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Competencies */}
+                          <AccordionItem value="competencies" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Award className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Kompetensi Inti</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.competencies}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, competencies: e.target.value }))}
+                                  placeholder="Masukkan kompetensi, satu per baris"
+                                  rows={8}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Subjects */}
+                          <AccordionItem value="subjects" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <BookOpen className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Mata Pelajaran</span>
+                                <Badge variant="outline" className="text-[10px]">Format: Nama - Deskripsi</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.subjects}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, subjects: e.target.value }))}
+                                  placeholder="Contoh: Sistem Komputer - Mempelajari dasar komputer"
+                                  rows={6}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Jobs */}
+                          <AccordionItem value="jobs" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Users className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Peluang Kerja</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.jobs}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, jobs: e.target.value }))}
+                                  placeholder="Masukkan peluang kerja, satu per baris"
+                                  rows={8}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Majors */}
+                          <AccordionItem value="majors" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <GraduationCapIcon className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Peluang Kuliah/Jurusan</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.majors}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, majors: e.target.value }))}
+                                  placeholder="Masukkan jurusan kuliah, satu per baris"
+                                  rows={8}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Partners */}
+                          <AccordionItem value="partners" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Building2 className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Mitra Industri / Tempat PKL</span>
+                                <Badge variant="outline" className="text-[10px]">Format: Nama - Tipe</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.partners}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, partners: e.target.value }))}
+                                  placeholder="Contoh: PT Telkom - Perusahaan Telekomunikasi"
+                                  rows={6}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Facilities */}
+                          <AccordionItem value="facilities" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Award className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Fasilitas Program</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.facilities}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, facilities: e.target.value }))}
+                                  placeholder="Masukkan fasilitas, satu per baris"
+                                  rows={6}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Achievements */}
+                          <AccordionItem value="achievements" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Star className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Prestasi</span>
+                                <Badge variant="outline" className="text-[10px]">Satu per baris</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.achievements}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, achievements: e.target.value }))}
+                                  placeholder="Masukkan prestasi, satu per baris"
+                                  rows={5}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Certifications */}
+                          <AccordionItem value="certifications" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Sertifikasi</span>
+                                <Badge variant="outline" className="text-[10px]">Format: Nama - Level</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.certifications}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, certifications: e.target.value }))}
+                                  placeholder="Contoh: MTCNA - Basic"
+                                  rows={5}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Gallery Images */}
+                          <AccordionItem value="gallery" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <ImagePlus className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Galeri Foto</span>
+                                <Badge variant="outline" className="text-[10px]">8 Foto</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Unggah 8 foto galeri untuk program ini (maksimal 5MB per foto, format: JPG, PNG, WEBP)
+                                </p>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                  {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
+                                    const field = `gallery_${num}` as keyof ProgramContentData
+                                    const imageUrl = programContent[field] as string
+                                    const isUploading = uploadingImage === field
+                                    const progress = uploadProgress[field] || 0
+
+                                    return (
+                                      <Card key={num} className="border-2">
+                                        <CardContent className="p-3 space-y-2">
+                                          <div className="flex items-center justify-between">
+                                            <Label className="text-sm font-medium">Foto {num}</Label>
+                                            {imageUrl && (
+                                              <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleRemoveImage(field)}
+                                                className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                              >
+                                                <XIcon className="w-4 h-4" />
+                                              </Button>
+                                            )}
                                           </div>
+
+                                          {imageUrl ? (
+                                            <div className="relative aspect-square rounded-lg overflow-hidden border-2 border-border group">
+                                              <img
+                                                src={imageUrl}
+                                                alt={`Gallery ${num}`}
+                                                className="w-full h-full object-cover"
+                                              />
+                                              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <label
+                                                  htmlFor={`upload-${field}`}
+                                                  className="cursor-pointer flex items-center gap-2 bg-white/90 text-foreground px-3 py-2 rounded-lg text-sm font-medium hover:bg-white"
+                                                >
+                                                  <Upload className="w-4 h-4" />
+                                                  Ganti
+                                                </label>
+                                              </div>
+                                              <input
+                                                id={`upload-${field}`}
+                                                type="file"
+                                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                  const file = e.target.files?.[0]
+                                                  if (file) handleImageUpload(field, file)
+                                                }}
+                                                disabled={isUploading}
+                                              />
+                                            </div>
+                                          ) : (
+                                            <div className="relative aspect-square rounded-lg border-2 border-dashed border-border hover:border-yellow-500 transition-colors flex flex-col items-center justify-center bg-muted/30">
+                                              {isUploading ? (
+                                                <div className="flex flex-col items-center gap-2">
+                                                  <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
+                                                  <span className="text-xs text-muted-foreground">{progress}%</span>
+                                                </div>
+                                              ) : (
+                                                <label
+                                                  htmlFor={`upload-${field}`}
+                                                  className="cursor-pointer flex flex-col items-center gap-2 p-4 w-full h-full"
+                                                >
+                                                  <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-full flex items-center justify-center">
+                                                    <Upload className="w-6 h-6 text-yellow-600 dark:text-yellow-500" />
+                                                  </div>
+                                                  <span className="text-xs text-muted-foreground text-center">
+                                                    Klik untuk unggah
+                                                  </span>
+                                                </label>
+                                              )}
+                                              <input
+                                                id={`upload-${field}`}
+                                                type="file"
+                                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                  const file = e.target.files?.[0]
+                                                  if (file) handleImageUpload(field, file)
+                                                }}
+                                                disabled={isUploading}
+                                              />
+                                            </div>
+                                          )}
+                                        </CardContent>
+                                      </Card>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+
+                          {/* Testimonials */}
+                          <AccordionItem value="testimonials" className="border-2 rounded-lg px-4">
+                            <AccordionTrigger className="hover:no-underline py-4">
+                              <div className="flex items-center gap-3">
+                                <Users className="w-5 h-5 text-yellow-600" />
+                                <span className="font-semibold">Testimoni Alumni</span>
+                                <Badge variant="outline" className="text-[10px]">Format: Nama - Testimoni</Badge>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pb-2">
+                              <div className="space-y-2">
+                                <Textarea
+                                  value={programContent.testimonials}
+                                  onChange={(e) => setProgramContent(prev => ({ ...prev, testimonials: e.target.value }))}
+                                  placeholder="Contoh: Ahmad - Lulusan 2023 sangat puas"
+                                  rows={5}
+                                  className="text-base"
+                                />
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        </Accordion>
+
+                        {/* Save Button */}
+                        <div className="flex items-center justify-end pt-4 border-t">
+                          <Button
+                            onClick={saveProgramContent}
+                            disabled={savingProgram}
+                            size="lg"
+                            className="bg-yellow-500 hover:bg-yellow-600 text-white gap-2 w-full md:w-auto"
+                          >
+                            {savingProgram ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>Menyimpan...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Save className="w-4 h-4" />
+                                <span>Simpan Konten Program</span>
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </>
+            )}
+
+            {/* Visitor Stats Section */}
+            {activeSection === 'visitor-stats' && canAccessAll && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Statistik Pengunjung</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Statistik kunjungan website secara real-time
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Eye className="w-3 h-3" />
+                      <span>Admin Only</span>
+                    </Badge>
+                  </div>
+                </div>
+
+                <Card className="border-2">
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <BarChart3 size={28} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Statistik Kunjungan</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Data pengunjung website
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    {loadingVisitor ? (
+                      <div className="flex flex-col items-center justify-center py-12">
+                        <Loader2 className="w-12 h-12 animate-spin text-blue-900 mb-4" />
+                        <p className="text-muted-foreground">Memuat statistik...</p>
+                      </div>
+                    ) : (
+                      <div className="grid md:grid-cols-3 gap-6">
+                        <Card className="border-2 border-l-4 border-l-blue-900 hover:shadow-lg transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium text-foreground/60">Total Kunjungan</p>
+                                <p className="text-4xl font-bold text-blue-900">
+                                  {visitorStats.totalVisits.toLocaleString()}
+                                </p>
+                                <Badge variant="outline" className="text-xs">Semua waktu</Badge>
+                              </div>
+                              <Database className="w-16 h-16 text-blue-900/20" />
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        <Card className="border-2 border-l-4 border-l-yellow-500 hover:shadow-lg transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium text-foreground/60">Kunjungan Hari Ini</p>
+                                <p className="text-4xl font-bold text-yellow-600">
+                                  {visitorStats.todayVisits.toLocaleString()}
+                                </p>
+                                <Badge variant="outline" className="text-xs">Hari ini</Badge>
+                              </div>
+                              <Activity className="w-16 h-16 text-yellow-500/20" />
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        <Card className="border-2 border-l-4 border-l-blue-900 hover:shadow-lg transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium text-foreground/60">Kunjungan Bulan Ini</p>
+                                <p className="text-4xl font-bold text-blue-900">
+                                  {visitorStats.monthVisits.toLocaleString()}
+                                </p>
+                                <Badge variant="outline" className="text-xs">Bulan ini</Badge>
+                              </div>
+                              <BarChart3 className="w-16 h-16 text-blue-900/20" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </>
+            )}
+
+            {/* User Logs Section */}
+            {activeSection === 'user-logs' && canAccessAll && (
+              <>
+                <div className="mb-6 md:mb-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-bold mb-2">Log Aktivitas User</h1>
+                      <p className="text-foreground/60 text-sm md:text-base">
+                        Riwayat aktivitas pengguna sistem
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="w-fit gap-1">
+                      <Eye className="w-3 h-3" />
+                      <span>Admin Only</span>
+                    </Badge>
+                  </div>
+                </div>
+
+                <Card className="border-2">
+                  <CardHeader className="bg-gradient-to-r from-blue-900 to-blue-800 text-white">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-white/10 rounded-lg">
+                        <Activity size={28} />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl md:text-2xl">Log Aktivitas</CardTitle>
+                        <CardDescription className="text-blue-100 mt-1">
+                          Riwayat aktivitas pengguna
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="space-y-6">
+                      {/* Filter Section */}
+                      <Card className="border-2 bg-muted/30">
+                        <CardContent className="p-4">
+                          <div className="flex flex-col sm:flex-row gap-4">
+                            <div className="flex-1 space-y-2">
+                              <Label htmlFor="user-filter" className="font-medium">Filter Berdasarkan User ID</Label>
+                              <Input
+                                id="user-filter"
+                                value={logUserFilter}
+                                onChange={(e) => setLogUserFilter(e.target.value)}
+                                placeholder="Masukkan user ID untuk filter"
+                                className="text-base"
+                              />
+                            </div>
+                            <div className="flex items-end gap-2">
+                              <Button
+                                onClick={() => setLogPage(1)}
+                                className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
+                                size="lg"
+                              >
+                                <Activity className="w-4 h-4" />
+                                Filter
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+
+                      {loadingLogs ? (
+                        <div className="flex flex-col items-center justify-center py-12">
+                          <Loader2 className="w-12 h-12 animate-spin text-blue-900 mb-4" />
+                          <p className="text-muted-foreground">Memuat log aktivitas...</p>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Logs Table */}
+                          <div className="border-2 rounded-lg overflow-hidden">
+                            <ScrollArea className="max-h-96">
+                              <table className="w-full">
+                                <thead className="bg-muted sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-3 text-left text-sm font-semibold">Timestamp</th>
+                                    <th className="px-4 py-3 text-left text-sm font-semibold">User ID</th>
+                                    <th className="px-4 py-3 text-left text-sm font-semibold">Username</th>
+                                    <th className="px-4 py-3 text-left text-sm font-semibold">Action</th>
+                                    <th className="px-4 py-3 text-left text-sm font-semibold">Details</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {userLogs.length === 0 ? (
+                                    <tr>
+                                      <td colSpan={5} className="px-4 py-12 text-center">
+                                        <div className="flex flex-col items-center gap-3">
+                                          <Activity className="w-12 h-12 text-muted-foreground/30" />
+                                          <p className="text-muted-foreground">Tidak ada data log</p>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ) : (
+                                    userLogs.map((log) => (
+                                      <tr key={log.id} className="border-t hover:bg-muted/50 transition-colors">
+                                        <td className="px-4 py-3 text-sm">
+                                          {new Date(log.createdAt).toLocaleString('id-ID')}
+                                        </td>
+                                        <td className="px-4 py-3 text-sm font-mono">
+                                          {log.userId}
+                                        </td>
+                                        <td className="px-4 py-3 text-sm font-medium">
+                                          {log.username || '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-sm">
+                                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                            {log.action}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-foreground/60">
+                                          {log.details || '-'}
                                         </td>
                                       </tr>
-                                    ) : (
-                                      userLogs.map((log) => (
-                                        <tr key={log.id} className="border-t hover:bg-muted/50 transition-colors">
-                                          <td className="px-4 py-3 text-sm">
-                                            {new Date(log.createdAt).toLocaleString('id-ID')}
-                                          </td>
-                                          <td className="px-4 py-3 text-sm font-mono">
-                                            {log.userId}
-                                          </td>
-                                          <td className="px-4 py-3 text-sm font-medium">
-                                            {log.username || '-'}
-                                          </td>
-                                          <td className="px-4 py-3 text-sm">
-                                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                                              {log.action}
-                                            </span>
-                                          </td>
-                                          <td className="px-4 py-3 text-sm text-foreground/60">
-                                            {log.details || '-'}
-                                          </td>
-                                        </tr>
-                                      ))
-                                    )}
-                                  </tbody>
-                                </table>
-                              </ScrollArea>
-                            </div>
+                                    ))
+                                  )}
+                                </tbody>
+                              </table>
+                            </ScrollArea>
+                          </div>
 
-                            {/* Pagination */}
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                              <p className="text-sm text-muted-foreground">
-                                Menampilkan halaman <span className="font-semibold text-foreground">{logPage}</span>
-                              </p>
-                              <div className="flex gap-2">
-                                <Button
-                                  onClick={() => setLogPage(prev => Math.max(1, prev - 1))}
-                                  disabled={logPage === 1}
-                                  variant="outline"
-                                  size="sm"
-                                >
-                                  <ChevronLeft className="w-4 h-4 mr-1" />
-                                  Sebelumnya
-                                </Button>
-                                <Button
-                                  onClick={() => setLogPage(prev => prev + 1)}
-                                  disabled={userLogs.length < logLimit}
-                                  variant="outline"
-                                  size="sm"
-                                >
-                                  Selanjutnya
-                                  <ChevronRight className="w-4 h-4 ml-1" />
-                                </Button>
-                              </div>
+                          {/* Pagination */}
+                          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p className="text-sm text-muted-foreground">
+                              Menampilkan halaman <span className="font-semibold text-foreground">{logPage}</span>
+                            </p>
+                            <div className="flex gap-2">
+                              <Button
+                                onClick={() => setLogPage(prev => Math.max(1, prev - 1))}
+                                disabled={logPage === 1}
+                                variant="outline"
+                                size="sm"
+                              >
+                                <ChevronLeft className="w-4 h-4 mr-1" />
+                                Sebelumnya
+                              </Button>
+                              <Button
+                                onClick={() => setLogPage(prev => prev + 1)}
+                                disabled={userLogs.length < logLimit}
+                                variant="outline"
+                                size="sm"
+                              >
+                                Selanjutnya
+                                <ChevronRight className="w-4 h-4 ml-1" />
+                              </Button>
                             </div>
-                          </>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              )}
-            </Tabs>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
           </div>
         </main>
       </div>

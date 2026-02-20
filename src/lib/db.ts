@@ -1,14 +1,8 @@
 import { PrismaClient } from '@prisma/client'
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
+// Don't use global cache in development to pick up schema changes
+const prisma = new PrismaClient({
+  log: ['query'],
+})
 
-export const db =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: ['query'],
-  })
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
-// Rebuild triggered for new models
+export const db = prisma

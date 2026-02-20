@@ -90,3 +90,13 @@ model Galeri {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model ContentClick {
+  id        String   @id @default(cuid())
+  contentType String // 'program', 'ppdb', 'berita', 'galeri', 'contact', etc.
+  contentId  String?  // ID or identifier of the content clicked
+  contentName String? // Human-readable name for analytics
+  ip         String?
+  userAgent  String?
+  clickedAt  DateTime @default(now())
+}

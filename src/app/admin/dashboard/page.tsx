@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { GraduationCap, LogOut, Menu, X, Newspaper, Image as ImageIcon, Users, LayoutDashboard, Plus, Edit2, Trash2, Loader2, Settings, UserCog } from 'lucide-react'
+import { GraduationCap, LogOut, Menu, X, Newspaper, Image as ImageIcon, Users, LayoutDashboard, Plus, Edit2, Trash2, Loader2, Settings, UserCog, Eye, MousePointerClick, TrendingUp, Award } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -33,6 +33,33 @@ interface Stats {
   galeriCount: number
 }
 
+interface AnalyticsData {
+  totalVisitors: number
+  todayVisitors: number
+  thisMonthVisitors: number
+  totalClicks: number
+  popularPrograms: Array<{
+    id: string
+    title: string
+    clicks: number
+  }>
+  clicksByContentType: Array<{
+    type: string
+    clicks: number
+  }>
+}
+
+interface PopularProgram {
+  id: string
+  title: string
+  clicks: number
+}
+
+interface ContentTypeClick {
+  type: string
+  clicks: number
+}
+
 export default function AdminDashboard() {
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
@@ -43,6 +70,8 @@ export default function AdminDashboard() {
   const [galeriList, setGaleriList] = useState<Galeri[]>([])
   const [usersList, setUsersList] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
+  const [analyticsLoading, setAnalyticsLoading] = useState(true)
 
   const checkAuth = useCallback(async () => {
     try {
@@ -109,6 +138,19 @@ export default function AdminDashboard() {
     setUsersList(data)
   }, [])
 
+  const fetchAnalytics = useCallback(async () => {
+    try {
+      setAnalyticsLoading(true)
+      const response = await fetch('/api/analytics')
+      const data = await response.json()
+      setAnalytics(data)
+    } catch (error) {
+      console.error('Failed to fetch analytics:', error)
+    } finally {
+      setAnalyticsLoading(false)
+    }
+  }, [])
+
   const deleteUser = useCallback(async (id: string) => {
     if (!confirm('Apakah Anda yakin ingin menghapus user ini?')) return
     const response = await fetch(`/api/users/${id}`, { method: 'DELETE' })
@@ -124,11 +166,12 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (user) {
       fetchStats()
+      if (activeTab === 'dashboard') fetchAnalytics()
       if (activeTab === 'berita') fetchBerita()
       if (activeTab === 'galeri') fetchGaleri()
       if (activeTab === 'users') fetchUsers()
     }
-  }, [user, activeTab, fetchStats, fetchBerita, fetchGaleri, fetchUsers])
+  }, [user, activeTab, fetchStats, fetchBerita, fetchGaleri, fetchUsers, fetchAnalytics])
 
   if (loading) {
     return (
@@ -247,52 +290,175 @@ export default function AdminDashboard() {
             <div className="space-y-8">
               <h2 className="text-3xl font-bold">Dashboard Overview</h2>
 
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white/80 mb-1">Total Berita</p>
-                      <p className="text-4xl font-bold">{stats.beritaCount}</p>
-                    </div>
-                    <Newspaper size={48} className="text-white/20" />
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('berita')}
-                    className="inline-flex items-center gap-2 mt-4 text-white/90 hover:text-yellow-400 transition-colors"
-                  >
-                    Lihat Semua →
-                  </button>
+              {/* Analytics Loading State */}
+              {analyticsLoading && (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 </div>
+              )}
 
-                <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-white/80 mb-1">Total Galeri</p>
-                      <p className="text-4xl font-bold">{stats.galeriCount}</p>
+              {/* Analytics Cards */}
+              {!analyticsLoading && analytics && (
+                <>
+                  {/* Visitor Stats Grid */}
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Total Visitors */}
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">Total Visitors</p>
+                          <p className="text-4xl font-bold">{analytics.totalVisitors}</p>
+                        </div>
+                        <Users size={48} className="text-white/20" />
+                      </div>
                     </div>
-                    <ImageIcon size={48} className="text-white/20" />
+
+                    {/* Today's Visitors */}
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">Today's Visitors</p>
+                          <p className="text-4xl font-bold">{analytics.todayVisitors}</p>
+                        </div>
+                        <Eye size={48} className="text-white/20" />
+                      </div>
+                    </div>
+
+                    {/* This Month's Visitors */}
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">This Month's Visitors</p>
+                          <p className="text-4xl font-bold">{analytics.thisMonthVisitors}</p>
+                        </div>
+                        <Users size={48} className="text-white/20" />
+                      </div>
+                    </div>
+
+                    {/* Total Clicks */}
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">Total Clicks</p>
+                          <p className="text-4xl font-bold">{analytics.totalClicks}</p>
+                        </div>
+                        <MousePointerClick size={48} className="text-white/20" />
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => setActiveTab('galeri')}
-                    className="inline-flex items-center gap-2 mt-4 text-white/90 hover:text-yellow-400 transition-colors"
-                  >
-                    Lihat Semua →
-                  </button>
-                </div>
-              </div>
+
+                  {/* Content Stats and Analytics Grid */}
+                  <div className="grid lg:grid-cols-2 gap-6">
+                    {/* Popular Programs */}
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-lg">
+                      <div className="flex items-center gap-3 mb-6">
+                        <Award size={28} className="text-blue-900" />
+                        <h3 className="text-xl font-bold">Popular Programs</h3>
+                      </div>
+                      {analytics.popularPrograms && analytics.popularPrograms.length > 0 ? (
+                        <div className="space-y-4">
+                          {analytics.popularPrograms.slice(0, 3).map((program, index) => (
+                            <div key={program.id} className="flex items-center justify-between p-4 bg-muted/50 rounded-xl">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-white ${
+                                  index === 0 ? 'bg-yellow-500' : index === 1 ? 'bg-gray-400' : 'bg-orange-600'
+                                }`}>
+                                  {index + 1}
+                                </div>
+                                <span className="font-medium line-clamp-1">{program.title}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-blue-900">
+                                <MousePointerClick size={16} />
+                                <span className="font-semibold">{program.clicks}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-center text-foreground/60 py-8">No program data available</p>
+                      )}
+                    </div>
+
+                    {/* Clicks by Content Type */}
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-lg">
+                      <div className="flex items-center gap-3 mb-6">
+                        <TrendingUp size={28} className="text-blue-900" />
+                        <h3 className="text-xl font-bold">Clicks by Content Type</h3>
+                      </div>
+                      {analytics.clicksByContentType && analytics.clicksByContentType.length > 0 ? (
+                        <div className="space-y-4">
+                          {analytics.clicksByContentType.map((item) => (
+                            <div key={item.type} className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="font-medium capitalize">{item.type}</span>
+                                <span className="text-blue-900 font-semibold">{item.clicks} clicks</span>
+                              </div>
+                              <div className="w-full bg-muted rounded-full h-3">
+                                <div
+                                  className="bg-gradient-to-r from-blue-900 to-blue-700 h-3 rounded-full transition-all"
+                                  style={{
+                                    width: `${(item.clicks / Math.max(...analytics.clicksByContentType.map(c => c.clicks))) * 100}%`
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-center text-foreground/60 py-8">No click data available</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Existing Content Stats */}
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">Total Berita</p>
+                          <p className="text-4xl font-bold">{stats.beritaCount}</p>
+                        </div>
+                        <Newspaper size={48} className="text-white/20" />
+                      </div>
+                      <button
+                        onClick={() => setActiveTab('berita')}
+                        className="inline-flex items-center gap-2 mt-4 text-white/90 hover:text-yellow-400 transition-colors"
+                      >
+                        Lihat Semua →
+                      </button>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-2xl p-6 text-white shadow-xl">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-white/80 mb-1">Total Galeri</p>
+                          <p className="text-4xl font-bold">{stats.galeriCount}</p>
+                        </div>
+                        <ImageIcon size={48} className="text-white/20" />
+                      </div>
+                      <button
+                        onClick={() => setActiveTab('galeri')}
+                        className="inline-flex items-center gap-2 mt-4 text-white/90 hover:text-yellow-400 transition-colors"
+                      >
+                        Lihat Semua →
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
           {/* Berita Tab */}
           {activeTab === 'berita' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 overflow-visible">
                 <h2 className="text-3xl font-bold">Manage Berita</h2>
                 <Link
                   href="/admin/berita/new"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg transition-colors"
+                  className="z-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 min-w-[140px] sm:min-w-fit whitespace-nowrap bg-blue-900 hover:bg-blue-800 text-white rounded-lg transition-colors text-sm sm:text-base shadow-md hover:shadow-lg"
                 >
-                  <Plus size={20} />
+                  <Plus size={20} className="flex-shrink-0" />
                   <span>Tambah Berita</span>
                 </Link>
               </div>
@@ -355,13 +521,13 @@ export default function AdminDashboard() {
           {/* Galeri Tab */}
           {activeTab === 'galeri' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 overflow-visible">
                 <h2 className="text-3xl font-bold">Manage Galeri</h2>
                 <Link
                   href="/admin/galeri/new"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg transition-colors"
+                  className="z-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 min-w-[140px] sm:min-w-fit whitespace-nowrap bg-blue-900 hover:bg-blue-800 text-white rounded-lg transition-colors text-sm sm:text-base shadow-md hover:shadow-lg"
                 >
-                  <Plus size={20} />
+                  <Plus size={20} className="flex-shrink-0" />
                   <span>Tambah Galeri</span>
                 </Link>
               </div>

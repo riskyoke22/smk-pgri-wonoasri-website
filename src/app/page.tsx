@@ -35,7 +35,25 @@ export default function Home() {
     trackVisitor()
   }, [])
 
-  const scrollToSection = (id: string) => {
+  // Track click events
+  const trackClick = (contentType: string, contentName: string, contentId?: string) => {
+    // Non-blocking fetch to track click
+    fetch('/api/track-click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contentType,
+        contentId,
+        contentName
+      })
+    }).catch((error) => {
+      // Silently fail to not affect user experience
+      console.error('Failed to track click:', error)
+    })
+  }
+
+  const scrollToSection = (id: string, label: string) => {
+    trackClick('nav', label, id)
     const element = document.getElementById(id)
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' })
@@ -59,7 +77,7 @@ export default function Home() {
               className={`flex items-center gap-2 cursor-pointer ${
                 isScrolled ? 'text-foreground' : 'text-white'
               }`}
-              onClick={() => scrollToSection('home')}
+              onClick={() => scrollToSection('home', 'Beranda')}
             >
               <GraduationCap className="w-7 h-7 sm:w-8 sm:h-8" />
               <div>
@@ -83,7 +101,7 @@ export default function Home() {
               ].map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => scrollToSection(item.id)}
+                  onClick={() => scrollToSection(item.id, item.label)}
                   className={`font-medium text-sm transition-colors hover:text-yellow-500 ${
                     isScrolled ? 'text-foreground' : 'text-white'
                   }`}
@@ -103,7 +121,7 @@ export default function Home() {
               </a>
               <a
                 href="/admin"
-                className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-medium transition-colors text-sm"
+                className="px-4 py-2 bg-yellow-500 text-white rounded-lg font-medium transition-all duration-300 transform hover:scale-105 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/50 text-sm"
               >
                 Login
               </a>
@@ -135,7 +153,7 @@ export default function Home() {
               ].map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => scrollToSection(item.id)}
+                  onClick={() => scrollToSection(item.id, item.label)}
                   className="block w-full text-left px-4 py-3.5 text-foreground hover:bg-yellow-50 dark:hover:bg-yellow-900/20 rounded-lg transition-colors font-medium text-base"
                 >
                   {item.label}
@@ -151,7 +169,7 @@ export default function Home() {
               </a>
               <a
                 href="/admin"
-                className="block w-full text-left px-4 py-3.5 bg-yellow-500 text-white rounded-lg font-medium text-center hover:bg-yellow-600 transition-colors text-base"
+                className="block w-full text-left px-4 py-3.5 bg-yellow-500 text-white rounded-lg font-medium text-center transition-all duration-300 transform hover:scale-105 hover:bg-yellow-400 hover:shadow-lg hover:shadow-yellow-500/50 text-base"
               >
                 Login
               </a>
@@ -179,13 +197,19 @@ export default function Home() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
             <button
-              onClick={() => scrollToSection('ppdb')}
+              onClick={() => {
+                trackClick('cta', 'Daftar PPDB 2026/2027')
+                scrollToSection('ppdb', 'PPDB')
+              }}
               className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-xl transition-all transform hover:scale-105 shadow-xl text-sm sm:text-base"
             >
               Daftar PPDB 2026/2027
             </button>
             <button
-              onClick={() => scrollToSection('program')}
+              onClick={() => {
+                trackClick('cta', 'Lihat Program Keahlian')
+                scrollToSection('program', 'Program')
+              }}
               className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 bg-transparent border-2 border-yellow-500 text-yellow-400 hover:bg-yellow-500 hover:text-white font-semibold rounded-xl transition-all transform hover:scale-105 text-sm sm:text-base"
             >
               Lihat Program Keahlian
@@ -287,37 +311,43 @@ export default function Home() {
                 icon: <Video />,
                 title: 'Desain Komunikasi Visual (DKV)',
                 desc: 'Mempelajari desain grafis, fotografi, videografi, animasi, dan multimedia untuk kreatif industri.',
-                link: '/program/dkv'
+                link: '/program/dkv',
+                id: 'dkv'
               },
               {
                 icon: <Network />,
                 title: 'Teknik Komputer & Jaringan (TKJ)',
                 desc: 'Mempelajari perakitan komputer, instalasi jaringan, administrasi server, dan keamanan jaringan.',
-                link: '/program/tkj'
+                link: '/program/tkj',
+                id: 'tkj'
               },
               {
                 icon: <Sparkles />,
                 title: 'Tata Kecantikan (KC)',
                 desc: 'Fokus pada keahlian tata rias wajah, perawatan kulit, hair styling, dan manajemen kecantikan.',
-                link: '/program/kc'
+                link: '/program/kc',
+                id: 'kc'
               },
               {
                 icon: <BarChart3 />,
                 title: 'Bisnis Digital Pemasaran (BDP)',
                 desc: 'Belajar strategi pemasaran digital, social media marketing, e-commerce, dan analisis bisnis.',
-                link: '/program/bdp'
+                link: '/program/bdp',
+                id: 'bdp'
               },
               {
                 icon: <Calculator />,
                 title: 'Akuntansi (AK)',
                 desc: 'Menguasai pembukuan, perpajakan, analisis keuangan, dan aplikasi akuntansi berbasis komputer.',
-                link: '/program/ak'
+                link: '/program/ak',
+                id: 'ak'
               },
               {
                 icon: <Briefcase />,
                 title: 'Manajemen Perkantoran & Layanan Bisnis (MPLB)',
                 desc: 'Kompetensi dalam administrasi perkantoran, kearsipan, pelayanan prima, dan manajemen bisnis.',
-                link: '/program/mplb'
+                link: '/program/mplb',
+                id: 'mplb'
               },
             ].map((program, index) => (
               <div
@@ -331,6 +361,7 @@ export default function Home() {
                 <p className="text-sm sm:text-base text-foreground/70 leading-relaxed mb-4 sm:mb-6 flex-grow">{program.desc}</p>
                 <a
                   href={program.link}
+                  onClick={() => trackClick('program', program.title, program.id)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg transition-colors text-sm font-medium"
                 >
                   Lihat Detail
@@ -630,7 +661,10 @@ export default function Home() {
           </div>
 
           <div className="text-center mt-8 sm:mt-12">
-            <button className="px-6 py-2.5 sm:px-8 sm:py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl transition-all transform hover:scale-105 text-sm sm:text-base">
+            <button 
+              onClick={() => trackClick('cta', 'Lihat Semua Berita')}
+              className="px-6 py-2.5 sm:px-8 sm:py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl transition-all transform hover:scale-105 text-sm sm:text-base"
+            >
               Lihat Semua Berita
             </button>
           </div>
@@ -662,7 +696,10 @@ export default function Home() {
           </div>
 
           <div className="text-center mt-8 sm:mt-12">
-            <button className="px-6 py-2.5 sm:px-8 sm:py-3 border-2 border-blue-900 text-blue-900 font-semibold rounded-xl hover:bg-blue-900 hover:text-white transition-all text-sm sm:text-base">
+            <button 
+              onClick={() => trackClick('cta', 'Lihat Selengkapnya Galeri')}
+              className="px-6 py-2.5 sm:px-8 sm:py-3 border-2 border-blue-900 text-blue-900 font-semibold rounded-xl hover:bg-blue-900 hover:text-white transition-all text-sm sm:text-base"
+            >
               Lihat Selengkapnya
             </button>
           </div>
@@ -840,7 +877,7 @@ export default function Home() {
                 ].map((link) => (
                   <li key={link.id}>
                     <button
-                      onClick={() => scrollToSection(link.id)}
+                      onClick={() => scrollToSection(link.id, link.label)}
                       className="text-blue-200 hover:text-yellow-500 transition-colors"
                     >
                       {link.label}
