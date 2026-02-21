@@ -1,7 +1,27 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { GraduationCap, LogOut, Menu, X, Newspaper, Image as ImageIcon, Users, LayoutDashboard, Plus, Edit2, Trash2, Loader2, Settings, UserCog, Eye, MousePointerClick, TrendingUp, Award } from 'lucide-react'
+import { GraduationCap, LogOut, Menu, X, Newspaper, Image as ImageIcon, Users, LayoutDashboard, Plus, Edit2, Trash2, Loader2, Settings, UserCog, Eye, MousePointerClick, TrendingUp, Award, FileText, FileDown, Upload, AlertCircle } from 'lucide-react'
+import { useToast } from '@/hooks/use-toast'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -24,6 +44,15 @@ interface User {
   id: string
   username: string
   role: string
+  createdAt: string
+  updatedAt: string
+}
+
+interface DokumenKegiatan {
+  id: string
+  judul: string
+  jenis: 'juklak' | 'juknis'
+  file: string
   createdAt: string
   updatedAt: string
 }
@@ -63,7 +92,7 @@ interface ContentTypeClick {
 export default function AdminDashboard() {
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'berita' | 'galeri' | 'users'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'berita' | 'galeri' | 'users' | 'dokumen'>('dashboard')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [stats, setStats] = useState<Stats>({ beritaCount: 0, galeriCount: 0 })
   const [beritaList, setBeritaList] = useState<Berita[]>([])
@@ -72,6 +101,14 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
+  const { toast } = useToast()
+  const [dokumenList, setDokumenList] = useState<DokumenKegiatan[]>([])
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [editingDocument, setEditingDocument] = useState<DokumenKegiatan | null>(null)
+  const [formJudul, setFormJudul] = useState('')
+  const [formJenis, setFormJenis] = useState<'juklak' | 'juknis'>('juklak')
+  const [formFile, setFormFile] = useState<File | null>(null)
 
   const checkAuth = useCallback(async () => {
     try {
@@ -159,6 +196,149 @@ export default function AdminDashboard() {
     }
   }, [fetchUsers])
 
+  const fetchDokumen = useCallback(async () => {
+    try {
+      const response = await fetch('/api/dokumen-kegiatan')
+      const data = await response.json()
+      setDokumenList(data)
+    } catch (error) {
+      console.error('Failed to fetch documents:', error)
+      toast({
+        title: 'Gagal mengambil dokumen',
+        description: 'Terjadi kesalahan saat mengambil data dokumen',
+        variant: 'destructive'
+      })
+    }
+  }, [toast])
+
+  const handleOpenModal = useCallback(() => {
+    setEditingDocument(null)
+    setFormJudul('')
+    setFormJenis('juklak')
+    setFormFile(null)
+    setIsModalOpen(true)
+  }, [])
+
+  const handleEditDocument = useCallback((doc: DokumenKegiatan) => {
+    setEditingDocument(doc)
+    setFormJudul(doc.judul)
+    setFormJenis(doc.jenis)
+    setFormFile(null)
+    setIsModalOpen(true)
+  }, [])
+
+  const handleSubmitDokumen = useCallback(async () => {
+    // Validate required fields
+    if (!formJudul || !formJenis) {
+      toast({
+        title: 'Validasi gagal',
+        description: 'Judul dan jenis wajib diisi',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    // Validate file for new documents
+    if (!editingDocument && !formFile) {
+      toast({
+        title: 'Validasi gagal',
+        description: 'File wajib diisi untuk dokumen baru',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    // Validate file type
+    if (formFile && formFile.type !== 'application/pdf') {
+      toast({
+        title: 'Validasi gagal',
+        description: 'File harus berformat PDF',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024 // 5MB
+    if (formFile && formFile.size > maxSize) {
+      toast({
+        title: 'Validasi gagal',
+        description: 'Ukuran file maksimal 5MB',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setIsUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('judul', formJudul)
+      formData.append('jenis', formJenis)
+      if (formFile) {
+        formData.append('file', formFile)
+      }
+
+      const url = editingDocument
+        ? `/api/dokumen-kegiatan/${editingDocument.id}`
+        : '/api/dokumen-kegiatan'
+      const method = editingDocument ? 'PUT' : 'POST'
+
+      const response = await fetch(url, {
+        method,
+        body: formData
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal menyimpan dokumen')
+      }
+
+      toast({
+        title: editingDocument ? 'Dokumen berhasil diperbarui' : 'Dokumen berhasil ditambahkan',
+        description: editingDocument ? 'Dokumen berhasil diperbarui' : 'Dokumen baru berhasil ditambahkan'
+      })
+
+      setIsModalOpen(false)
+      fetchDokumen()
+    } catch (error: any) {
+      toast({
+        title: 'Gagal menyimpan dokumen',
+        description: error.message || 'Terjadi kesalahan saat menyimpan dokumen',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsUploading(false)
+    }
+  }, [formJudul, formJenis, formFile, editingDocument, toast, fetchDokumen])
+
+  const handleDeleteDokumen = useCallback(async (id: string) => {
+    if (!confirm('Apakah Anda yakin ingin menghapus dokumen ini?')) return
+    try {
+      const response = await fetch(`/api/dokumen-kegiatan/${id}`, {
+        method: 'DELETE'
+      })
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal menghapus dokumen')
+      }
+
+      toast({
+        title: 'Dokumen berhasil dihapus',
+        description: 'Dokumen berhasil dihapus dari sistem'
+      })
+
+      fetchDokumen()
+    } catch (error: any) {
+      toast({
+        title: 'Gagal menghapus dokumen',
+        description: error.message || 'Terjadi kesalahan saat menghapus dokumen',
+        variant: 'destructive'
+      })
+    }
+  }, [toast, fetchDokumen])
+
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
@@ -170,8 +350,9 @@ export default function AdminDashboard() {
       if (activeTab === 'berita') fetchBerita()
       if (activeTab === 'galeri') fetchGaleri()
       if (activeTab === 'users') fetchUsers()
+      if (activeTab === 'dokumen') fetchDokumen()
     }
-  }, [user, activeTab, fetchStats, fetchBerita, fetchGaleri, fetchUsers, fetchAnalytics])
+  }, [user, activeTab, fetchStats, fetchBerita, fetchGaleri, fetchUsers, fetchAnalytics, fetchDokumen])
 
   if (loading) {
     return (
@@ -279,6 +460,18 @@ export default function AdminDashboard() {
             >
               <UserCog size={20} />
               <span>User Management</span>
+            </button>
+            <div className="border-t border-border my-2" />
+            <button
+              onClick={() => { setActiveTab('dokumen'); setMobileMenuOpen(false) }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeTab === 'dokumen'
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              <FileText size={20} />
+              <span>Dokumen Kegiatan</span>
             </button>
           </nav>
         </aside>
@@ -647,6 +840,226 @@ export default function AdminDashboard() {
                   </table>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Dokumen Kegiatan Tab */}
+          {activeTab === 'dokumen' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h2 className="text-3xl font-bold">Dokumen Kegiatan</h2>
+                <Button
+                  onClick={handleOpenModal}
+                  className="bg-blue-900 hover:bg-blue-800 text-white gap-2"
+                >
+                  <Plus size={20} />
+                  <span>Tambah Dokumen</span>
+                </Button>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg overflow-hidden">
+                <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+                  <table className="w-full">
+                    <thead className="bg-muted sticky top-0 z-10">
+                      <tr>
+                        <th className="px-6 py-4 text-left text-sm font-semibold">Judul</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold">Jenis</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold">File</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold hidden md:table-cell">Created At</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {dokumenList.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-8 text-center text-foreground/60">
+                            Belum ada dokumen. Tambah dokumen baru sekarang!
+                          </td>
+                        </tr>
+                      ) : (
+                        dokumenList.map((dokumen) => (
+                          <tr key={dokumen.id} className="hover:bg-muted/50">
+                            <td className="px-6 py-4">
+                              <div className="font-medium line-clamp-2 max-w-xs">{dokumen.judul}</div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <Badge
+                                variant="secondary"
+                                className={`${dokumen.jenis === 'juklak' ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' : 'bg-blue-100 text-blue-800 hover:bg-blue-200'}`}
+                              >
+                                {dokumen.jenis === 'juklak' ? 'Juklak' : 'Juknis'}
+                              </Badge>
+                            </td>
+                            <td className="px-6 py-4">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                asChild
+                                className="gap-2"
+                              >
+                                <a
+                                  href={dokumen.file}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <FileDown size={16} />
+                                  <span>Buka</span>
+                                </a>
+                              </Button>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-foreground/60 hidden md:table-cell">
+                              {new Date(dokumen.createdAt).toLocaleDateString('id-ID')}
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleEditDocument(dokumen)}
+                                  className="hover:bg-blue-900/10 text-blue-900"
+                                  title="Edit"
+                                >
+                                  <Edit2 size={18} />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleDeleteDokumen(dokumen.id)}
+                                  className="hover:bg-red-500/10 text-red-500"
+                                  title="Hapus"
+                                >
+                                  <Trash2 size={18} />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Document Upload/Edit Modal */}
+              <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+                <DialogContent className="sm:max-w-[500px]">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editingDocument ? 'Edit Dokumen' : 'Tambah Dokumen Baru'}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {editingDocument
+                        ? 'Edit informasi dokumen yang sudah ada'
+                        : 'Unggah dokumen baru ke sistem'
+                      }
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="judul">Judul Dokumen *</Label>
+                      <Input
+                        id="judul"
+                        value={formJudul}
+                        onChange={(e) => setFormJudul(e.target.value)}
+                        placeholder="Masukkan judul dokumen"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="jenis">Jenis Dokumen *</Label>
+                      <Select value={formJenis} onValueChange={(value: 'juklak' | 'juknis') => setFormJenis(value)}>
+                        <SelectTrigger id="jenis">
+                          <SelectValue placeholder="Pilih jenis dokumen" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="juklak">Juklak</SelectItem>
+                          <SelectItem value="juknis">Juknis</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="file">File PDF {!editingDocument && '*'}</Label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="file"
+                          type="file"
+                          accept=".pdf"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null
+                            setFormFile(file)
+                          }}
+                          className="flex-1"
+                        />
+                        <Upload className="text-foreground/60" size={20} />
+                      </div>
+                      <p className="text-xs text-foreground/60">
+                        Maksimal ukuran file: 5MB. Hanya format PDF.
+                      </p>
+                      {formFile && (
+                        <div className="flex items-center gap-2 text-sm text-foreground/80">
+                          <FileText size={16} />
+                          <span>{formFile.name}</span>
+                          <span className="text-xs text-foreground/60">
+                            ({(formFile.size / (1024 * 1024)).toFixed(2)} MB)
+                          </span>
+                        </div>
+                      )}
+                      {editingDocument && !formFile && (
+                        <p className="text-xs text-foreground/60">
+                          Biarkan kosong jika tidak ingin mengganti file
+                        </p>
+                      )}
+                    </div>
+
+                    {formFile && formFile.size > 5 * 1024 * 1024 && (
+                      <div className="flex items-center gap-2 text-red-500 text-sm">
+                        <AlertCircle size={16} />
+                        <span>Ukuran file melebihi 5MB</span>
+                      </div>
+                    )}
+
+                    {formFile && formFile.type !== 'application/pdf' && (
+                      <div className="flex items-center gap-2 text-red-500 text-sm">
+                        <AlertCircle size={16} />
+                        <span>File harus berformat PDF</span>
+                      </div>
+                    )}
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsModalOpen(false)}
+                      disabled={isUploading}
+                    >
+                      Batal
+                    </Button>
+                    <Button
+                      onClick={handleSubmitDokumen}
+                      disabled={isUploading ||
+                        !formJudul ||
+                        !formJenis ||
+                        (!editingDocument && !formFile) ||
+                        (formFile && formFile.type !== 'application/pdf') ||
+                        (formFile && formFile.size > 5 * 1024 * 1024)
+                      }
+                      className="bg-blue-900 hover:bg-blue-800"
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          {editingDocument ? 'Menyimpan...' : 'Mengunggah...'}
+                        </>
+                      ) : (
+                        <>
+                          {editingDocument ? 'Simpan Perubahan' : 'Unggah Dokumen'}
+                        </>
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           )}
         </main>

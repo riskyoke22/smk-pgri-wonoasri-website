@@ -1,7 +1,7 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Looking for ways to speed up your queries, or scale easily with your queries?
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -25,7 +25,7 @@ model User {
 model Setting {
   id    String @id @default(cuid())
   key   String @unique
-  value String
+  value String @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -34,19 +34,19 @@ model ProgramContent {
   id          String   @id @default(cuid())
   programCode String   @unique
   title       String
-  description String
-  vision      String
-  goals       String
-  competencies String
-  subjects    String
-  jobs        String
-  majors      String
-  partners    String
-  facilities  String
-  achievements String
-  certifications String
-  gallery     String
-  testimonials String
+  description String   @db.Text
+  vision      String   @db.Text
+  goals       String   @db.Text
+  competencies String @db.Text
+  subjects    String   @db.Text
+  jobs        String   @db.Text
+  majors      String   @db.Text
+  partners    String   @db.Text
+  facilities  String   @db.Text
+  achievements String @db.Text
+  certifications String @db.Text
+  gallery     String   @db.Text
+  testimonials String @db.Text
   gallery_1   String?
   gallery_2   String?
   gallery_3   String?
@@ -61,23 +61,23 @@ model ProgramContent {
 
 model VisitorLog {
   id        String   @id @default(cuid())
-  ip        String?
-  userAgent String?
+  ip        String?  @db.Text
+  userAgent String?  @db.Text
   visitedAt DateTime @default(now())
 }
 
 model UserLog {
   id        String   @id @default(cuid())
   userId    String
-  action    String
-  details   String?
+  action    String   @db.Text
+  details   String?  @db.Text
   createdAt DateTime @default(now())
 }
 
 model Berita {
   id        String   @id @default(cuid())
   judul     String
-  isi       String
+  isi       String   @db.Text
   gambar    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -92,11 +92,20 @@ model Galeri {
 }
 
 model ContentClick {
+  id          String   @id @default(cuid())
+  contentType String
+  contentId   String?
+  contentName String?  @db.Text
+  ip          String?
+  userAgent   String?  @db.Text
+  clickedAt   DateTime @default(now())
+}
+
+model DokumenKegiatan {
   id        String   @id @default(cuid())
-  contentType String // 'program', 'ppdb', 'berita', 'galeri', 'contact', etc.
-  contentId  String?  // ID or identifier of the content clicked
-  contentName String? // Human-readable name for analytics
-  ip         String?
-  userAgent  String?
-  clickedAt  DateTime @default(now())
+  judul     String
+  jenis     String   // 'juklak' or 'juknis'
+  file      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

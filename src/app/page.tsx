@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Menu, X, GraduationCap, Users, Building2, Newspaper, Image as ImageIcon, MapPin, Phone, Mail, Facebook, Instagram, Youtube, ChevronRight, BookOpen, Trophy, Target, Award, Clock, Wifi, Music, Video, Library, Store, Radio, CheckCircle, Star, Zap, Globe, Smartphone, Verified, MessageCircle, Network, Heart, Calendar, Calculator, Briefcase, FlaskConical, Sparkles, BarChart3 } from 'lucide-react'
+import { Menu, X, GraduationCap, Users, Building2, Newspaper, Image as ImageIcon, MapPin, Phone, Mail, Facebook, Instagram, Youtube, ChevronRight, BookOpen, Trophy, Target, Award, Clock, Wifi, Music, Video, Library, Store, Radio, CheckCircle, Star, Zap, Globe, Smartphone, Verified, MessageCircle, Network, Heart, Calendar, Calculator, Briefcase, FlaskConical, Sparkles, BarChart3, FileText, Download, Loader2, FileQuestion } from 'lucide-react'
 
 export default function Home() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [documents, setDocuments] = useState<any[]>([])
+  const [loadingDocuments, setLoadingDocuments] = useState(true)
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,6 +35,24 @@ export default function Home() {
       }
     }
     trackVisitor()
+  }, [])
+
+  // Fetch documents for Ramadhan activities
+  useEffect(() => {
+    const fetchDocuments = async () => {
+      try {
+        const response = await fetch('/api/dokumen-kegiatan')
+        if (response.ok) {
+          const data = await response.json()
+          setDocuments(data)
+        }
+      } catch (error) {
+        console.error('Failed to fetch documents:', error)
+      } finally {
+        setLoadingDocuments(false)
+      }
+    }
+    fetchDocuments()
   }, [])
 
   // Track click events
@@ -599,6 +619,71 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Informasi Kegiatan Ramadhan Section */}
+      <section className="py-12 sm:py-20 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10 sm:mb-16">
+            <div className="inline-flex items-center gap-2 sm:gap-3 px-4 py-2 sm:px-6 sm:py-3 bg-yellow-500 text-white rounded-full text-sm sm:text-lg font-bold mb-4 sm:mb-6">
+              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
+              KEGIATAN RAMADHAN
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">Informasi Kegiatan Ramadhan</h2>
+            <div className="w-20 sm:w-24 h-1 bg-yellow-500 mx-auto rounded-full" />
+            <p className="text-base sm:text-lg text-yellow-400 mt-4 sm:mt-6 max-w-3xl mx-auto">
+              Selamat menyambut bulan suci Ramadhan. Dapatkan informasi lengkap mengenai kegiatan Ramadhan di SMK PGRI Wonoasri melalui dokumen Petunjuk Pelaksanaan (Juklak) dan Petunjuk Teknis (Juknis).
+            </p>
+          </div>
+
+          {loadingDocuments ? (
+            <div className="flex flex-col items-center justify-center py-12 sm:py-16">
+              <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-yellow-500 animate-spin mb-4" />
+              <p className="text-white text-base sm:text-lg">Memuat dokumen...</p>
+            </div>
+          ) : documents.length === 0 ? (
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl sm:rounded-2xl p-8 sm:p-12 text-center">
+              <FileQuestion className="w-16 h-16 sm:w-20 sm:h-20 text-yellow-500 mx-auto mb-4" />
+              <h3 className="text-xl sm:text-2xl font-bold text-white mb-3">Belum Ada Dokumen</h3>
+              <p className="text-white/80 text-sm sm:text-base">Dokumen kegiatan Ramadhan belum tersedia saat ini. Silakan cek kembali nanti.</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+              {documents.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-5 sm:p-6 shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 group border-2 border-transparent hover:border-yellow-500"
+                >
+                  <div className="flex items-start gap-3 sm:gap-4">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-900 to-blue-800 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                      <FileText className="w-6 h-6 sm:w-7 sm:h-7 text-yellow-500" />
+                    </div>
+                    <div className="flex-grow">
+                      <span className={`inline-block px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-medium mb-2 sm:mb-3 ${
+                        doc.jenis === 'juklak' ? 'bg-yellow-500 text-white' : 'bg-blue-900 text-white'
+                      }`}>
+                        {doc.jenis === 'juklak' ? 'Juklak' : 'Juknis'}
+                      </span>
+                      <h3 className="text-base sm:text-lg font-bold mb-3 sm:mb-4 line-clamp-2 text-foreground">
+                        {doc.judul}
+                      </h3>
+                      <a
+                        href={doc.file}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackClick('dokumen-kegiatan', doc.judul, doc.id)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-blue-900 to-blue-800 hover:from-blue-800 hover:to-blue-700 text-white rounded-lg sm:rounded-xl transition-all transform hover:scale-105 text-sm sm:text-base font-medium group-hover:shadow-lg group-hover:shadow-blue-900/30"
+                      >
+                        <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+                        Buka PDF
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
