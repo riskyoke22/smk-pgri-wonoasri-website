@@ -47,86 +47,129 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
     // Get total logs
-    const totalLogsResult = await db.$queryRaw<Array<{ count: bigint }>>(
-      'SELECT COUNT(*) as count FROM UserLog'
-    );
+    const totalLogs = await db.userLog.count();
 
     // Get today's logs
-    const todayLogsResult = await db.$queryRaw<Array<{ count: bigint }>>(
-      'SELECT COUNT(*) as count FROM UserLog WHERE date(createdAt) = date("now")'
-    );
+    const todayLogs = await db.userLog.count({
+      where: {
+        createdAt: {
+          gte: todayStart
+        }
+      }
+    });
 
     // Get this week's logs
-    const weekLogsResult = await db.$queryRaw<Array<{ count: bigint }>>(
-      'SELECT COUNT(*) as count FROM UserLog WHERE createdAt >= date("now", "-7 days")'
-    );
+    const weekLogs = await db.userLog.count({
+      where: {
+        createdAt: {
+          gte: weekAgo
+        }
+      }
+    });
 
     // Get this month's logs
-    const monthLogsResult = await db.$queryRaw<Array<{ count: bigint }>>(
-      'SELECT COUNT(*) as count FROM UserLog WHERE createdAt >= date("now", "-1 month")'
-    );
+    const monthLogs = await db.userLog.count({
+      where: {
+        createdAt: {
+          gte: monthAgo
+        }
+      }
+    });
 
     // Get unique users who performed actions
-    const uniqueUsersResult = await db.$queryRaw<Array<{ count: bigint }>>(
-      'SELECT COUNT(DISTINCT userId) as count FROM UserLog'
-    );
+    const userLogs = await db.userLog.findMany({
+      select: {
+        userId: true
+      }
+    });
+    const uniqueUsers = new Set(userLogs.map(log => log.userId)).size;
 
-    // Get most active users and top actions
-    const userCountsResult = await db.$queryRaw<Array<{ userId: string, count: bigint }>>(
-      'SELECT userId, COUNT(*) as count FROM UserLog GROUP BY userId ORDER BY count DESC LIMIT 10'
-    );
-    const actionCountsResult = await db.$queryRaw<Array<{ action: string, count: bigint }>>(
-      'SELECT action, COUNT(*) as count FROM UserLog GROUP BY action ORDER BY count DESC LIMIT 10'
-    );
+    // Get most active users
+    const userCountsResult = await db.userLog.groupBy({
+      by: ['userId'],
+      _count: {
+        id: true
+      },
+      orderBy: {
+        _count: {
+          id: 'desc'
+        }
+      },
+      take: 10
+    });
+
+    // Get top actions
+    const actionCountsResult = await db.userLog.groupBy({
+      by: ['action'],
+      _count: {
+        id: true
+      },
+      orderBy: {
+        _count: {
+          id: 'desc'
+        }
+      },
+      take: 10
+    });
 
     // Get top users with their usernames
     const topUsers = await Promise.all(
-      userCountsResult.map(async (item: any) => {
-        const userResult = await db.$queryRaw<Array<{ username: string, role: string }>>(
-          'SELECT username, role FROM User WHERE id = ?',
-          [item.userId]
-        );
+      userCountsResult.map(async (item) => {
+        const logUser = await db.user.findUnique({
+          where: { id: item.userId },
+          select: {
+            username: true,
+            role: true
+          }
+        });
         return {
-          user: userResult[0] || null,
-          count: Number(item.count),
+          user: logUser || null,
+          count: item._count.id,
         };
       })
     );
 
-    const topActions = actionCountsResult.map((item: any) => ({
+    const topActions = actionCountsResult.map((item) => ({
       action: item.action,
-      count: Number(item.count),
+      count: item._count.id,
     }));
 
     // Get logs per day for the last 7 days
     const dailyLogs = [];
     for (let i = 6; i >= 0; i--) {
-      const dateResult = await db.$queryRaw<Array<{ date: string, count: bigint }>>(
-        'SELECT date(createdAt) as date, COUNT(*) as count FROM UserLog WHERE date(createdAt) = date("now", "' + i + ' days") GROUP BY date(createdAt)'
-      );
+      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const dateEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
 
-      if (dateResult.length > 0) {
-        dailyLogs.push({
-          date: dateResult[0].date,
-          count: Number(dateResult[0].count),
-        });
-      } else {
-        dailyLogs.push({
-          date: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          count: 0,
-        });
-      }
+      const count = await db.userLog.count({
+        where: {
+          createdAt: {
+            gte: dateStart,
+            lt: dateEnd
+          }
+        }
+      });
+
+      dailyLogs.push({
+        date: dateStart.toISOString().split('T')[0],
+        count,
+      });
     }
 
     return NextResponse.json({
       success: true,
       data: {
-        totalLogs: Number(totalLogsResult[0]?.count || 0),
-        todayLogs: Number(todayLogsResult[0]?.count || 0),
-        weekLogs: Number(weekLogsResult[0]?.count || 0),
-        monthLogs: Number(monthLogsResult[0]?.count || 0),
-        uniqueUsers: Number(uniqueUsersResult[0]?.count || 0),
+        totalLogs,
+        todayLogs,
+        weekLogs,
+        monthLogs,
+        uniqueUsers,
         topActions,
         topUsers,
         dailyLogs,

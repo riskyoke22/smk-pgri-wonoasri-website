@@ -46,40 +46,46 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid pagination parameters' }, { status: 400 });
     }
 
-    // Build where clause
-    let whereClause = '1=1';
-    const params: any[] = [];
-    
-    if (userId) {
-      whereClause = 'userId = ?';
-      params.push(userId);
-    }
+    // Build where clause using Prisma
+    const where = userId ? { userId } : {};
 
     // Get total count
-    const totalResult = await db.$queryRaw<Array<{ count: bigint }>>('SELECT COUNT(*) as count FROM UserLog WHERE ' + whereClause, params);
+    const total = await db.userLog.count({ where });
 
     // Get logs with pagination
     const offset = (page - 1) * limit;
-    const logsResult = await db.$queryRaw('SELECT * FROM UserLog WHERE ' + whereClause + ' ORDER BY createdAt DESC LIMIT ? OFFSET ?', [...params, limit, offset]);
+    const logs = await db.userLog.findMany({
+      where,
+      orderBy: {
+        createdAt: 'desc'
+      },
+      take: limit,
+      skip: offset,
+    });
 
     // Get usernames for each log
-    const logs = await Promise.all(
-      logsResult.map(async (log: any) => {
-        const userResult = await db.$queryRaw<Array<{ username: string, role: string }>>('SELECT username, role FROM User WHERE id = ?', [log.userId]);
+    const logsWithUsers = await Promise.all(
+      logs.map(async (log) => {
+        const logUser = await db.user.findUnique({
+          where: { id: log.userId },
+          select: {
+            username: true,
+            role: true
+          }
+        });
         return {
           ...log,
-          username: userResult[0]?.username || 'Unknown',
-          userRole: userResult[0]?.role || 'Unknown',
+          username: logUser?.username || 'Unknown',
+          userRole: logUser?.role || 'Unknown',
         };
       })
     );
 
-    const total = Number(totalResult[0]?.count || 0);
     const totalPages = Math.ceil(total / limit);
 
     return NextResponse.json({
       success: true,
-      data: logs,
+      data: logsWithUsers,
       pagination: { page, limit, total, totalPages },
     });
   } catch (error) {
@@ -105,10 +111,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'action is required' }, { status: 400 });
     }
 
-    // Create user log using raw query
-    const result = await db.$queryRaw('INSERT INTO UserLog (userId, action, details, createdAt) VALUES (?, ?, datetime("now")) RETURNING *', [user.id, action, details || null]);
+    // Create user log using Prisma (safe from SQL injection)
+    const result = await db.userLog.create({
+      data: {
+        userId: user.id,
+        action,
+        details: details || null,
+      }
+    });
 
-    return NextResponse.json({ success: true, data: result[0] });
+    return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error('Error creating user log:', error);
     return NextResponse.json({ success: false, error: 'Failed to create user log' }, { status: 500 });

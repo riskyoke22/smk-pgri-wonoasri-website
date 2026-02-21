@@ -1,8 +1,5 @@
-// This is your Prisma schema file,
+// This is your Prisma schema file for MySQL/MariaDB
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your queries?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
   provider = "prisma-client-js"
@@ -15,97 +12,118 @@ datasource db {
 
 model User {
   id        String   @id @default(cuid())
-  username  String   @unique
-  password  String
-  role      String   @default("admin")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  username  String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  role      String   @default("admin") @db.VarChar(50)
+  createdAt DateTime @default(now()) @db.DateTime(0)
+  updatedAt DateTime @updatedAt @db.DateTime(0)
+
+  @@index([username])
 }
 
 model Setting {
-  id    String @id @default(cuid())
-  key   String @unique
-  value String @db.Text
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String   @id @default(cuid())
+  key       String   @unique @db.VarChar(255)
+  value     String   @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(0)
+  updatedAt DateTime @updatedAt @db.DateTime(0)
+
+  @@index([key])
 }
 
 model ProgramContent {
-  id          String   @id @default(cuid())
-  programCode String   @unique
-  title       String
-  description String   @db.Text
-  vision      String   @db.Text
-  goals       String   @db.Text
-  competencies String @db.Text
-  subjects    String   @db.Text
-  jobs        String   @db.Text
-  majors      String   @db.Text
-  partners    String   @db.Text
-  facilities  String   @db.Text
-  achievements String @db.Text
-  certifications String @db.Text
-  gallery     String   @db.Text
-  testimonials String @db.Text
-  gallery_1   String?
-  gallery_2   String?
-  gallery_3   String?
-  gallery_4   String?
-  gallery_5   String?
-  gallery_6   String?
-  gallery_7   String?
-  gallery_8   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(cuid())
+  programCode   String    @unique @db.VarChar(50)
+  title         String    @db.VarChar(255)
+  description   String    @db.Text
+  vision        String    @db.Text
+  goals         String    @db.Text
+  competencies  String    @db.Text
+  subjects      String    @db.Text
+  jobs          String    @db.Text
+  majors        String    @db.Text
+  partners      String    @db.Text
+  facilities    String    @db.Text
+  achievements  String    @db.Text
+  certifications String    @db.Text
+  gallery       String    @db.Text
+  testimonials  String    @db.Text
+  gallery_1     String?   @db.VarChar(500)
+  gallery_2     String?   @db.VarChar(500)
+  gallery_3     String?   @db.VarChar(500)
+  gallery_4     String?   @db.VarChar(500)
+  gallery_5     String?   @db.VarChar(500)
+  gallery_6     String?   @db.VarChar(500)
+  gallery_7     String?   @db.VarChar(500)
+  gallery_8     String?   @db.VarChar(500)
+  createdAt     DateTime  @default(now()) @db.DateTime(0)
+  updatedAt     DateTime  @updatedAt @db.DateTime(0)
+
+  @@index([programCode])
 }
 
 model VisitorLog {
-  id        String   @id @default(cuid())
-  ip        String?  @db.Text
-  userAgent String?  @db.Text
-  visitedAt DateTime @default(now())
+  id        String    @id @default(cuid())
+  ip        String?   @db.VarChar(45)
+  userAgent String?   @db.Text
+  visitedAt DateTime  @default(now()) @db.DateTime(0)
+
+  @@index([visitedAt])
 }
 
 model UserLog {
-  id        String   @id @default(cuid())
-  userId    String
-  action    String   @db.Text
-  details   String?  @db.Text
-  createdAt DateTime @default(now())
+  id        String    @id @default(cuid())
+  userId    String    @db.VarChar(255)
+  action    String    @db.VarChar(255)
+  details   String?   @db.Text
+  createdAt DateTime  @default(now()) @db.DateTime(0)
+
+  @@index([userId])
+  @@index([createdAt])
 }
 
 model Berita {
-  id        String   @id @default(cuid())
-  judul     String
-  isi       String   @db.Text
-  gambar    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String    @id @default(cuid())
+  judul     String    @db.VarChar(255)
+  isi       String    @db.Text
+  gambar    String?   @db.VarChar(500)
+  createdAt DateTime  @default(now()) @db.DateTime(0)
+  updatedAt DateTime  @updatedAt @db.DateTime(0)
+
+  @@index([createdAt])
 }
 
 model Galeri {
-  id        String   @id @default(cuid())
-  judul     String
-  gambar    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String    @id @default(cuid())
+  judul     String    @db.VarChar(255)
+  gambar    String    @db.VarChar(500)
+  createdAt DateTime  @default(now()) @db.DateTime(0)
+  updatedAt DateTime  @updatedAt @db.DateTime(0)
+
+  @@index([createdAt])
 }
 
 model ContentClick {
-  id          String   @id @default(cuid())
-  contentType String
-  contentId   String?
-  contentName String?  @db.Text
-  ip          String?
-  userAgent   String?  @db.Text
-  clickedAt   DateTime @default(now())
+  id          String    @id @default(cuid())
+  contentType String    @db.VarChar(100)
+  contentId   String?   @db.VarChar(255)
+  contentName String?   @db.VarChar(255)
+  ip          String?   @db.VarChar(45)
+  userAgent   String?   @db.Text
+  clickedAt   DateTime  @default(now()) @db.DateTime(0)
+
+  @@index([contentType])
+  @@index([clickedAt])
 }
 
 model DokumenKegiatan {
-  id        String   @id @default(cuid())
-  judul     String
-  jenis     String   // 'juklak' or 'juknis'
-  file      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String    @id @default(cuid())
+  judul     String    @db.VarChar(255)
+  jenis     String    @db.VarChar(50)
+  file      String    @db.VarChar(500)
+  createdAt DateTime  @default(now()) @db.DateTime(0)
+  updatedAt DateTime  @updatedAt @db.DateTime(0)
+
+  @@index([jenis])
+  @@index([createdAt])
 }

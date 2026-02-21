@@ -6,8 +6,18 @@ import { v4 as uuidv4 } from 'uuid'
 
 // GET - Fetch all documents
 export async function GET() {
+  console.log('Dokumen Kegiatan API called')
   try {
-    const documents = await db.dokumenKegiatan.findMany({
+    // Check if dokumenKegiatan is available
+    if (!('dokumenKegiatan' in db) || typeof (db as any).dokumenKegiatan === 'undefined') {
+      console.error('dokumenKegiatan model not available in Prisma client')
+      return NextResponse.json(
+        { error: 'Model dokumenKegiatan belum tersedia. Silakan regenerate Prisma client.' },
+        { status: 500 }
+      )
+    }
+
+    const documents = await (db as any).dokumenKegiatan.findMany({
       orderBy: {
         createdAt: 'desc'
       }
@@ -25,6 +35,15 @@ export async function GET() {
 // POST - Upload new document
 export async function POST(request: NextRequest) {
   try {
+    // Check if dokumenKegiatan is available
+    if (!('dokumenKegiatan' in db) || typeof (db as any).dokumenKegiatan === 'undefined') {
+      console.error('dokumenKegiatan model not available in Prisma client')
+      return NextResponse.json(
+        { error: 'Model dokumenKegiatan belum tersedia. Silakan regenerate Prisma client.' },
+        { status: 500 }
+      )
+    }
+
     const formData = await request.formData()
     const judul = formData.get('judul') as string
     const jenis = formData.get('jenis') as string
@@ -77,7 +96,7 @@ export async function POST(request: NextRequest) {
     await writeFile(filePath, buffer)
 
     // Save to database
-    const document = await db.dokumenKegiatan.create({
+    const document = await (db as any).dokumenKegiatan.create({
       data: {
         judul,
         jenis,

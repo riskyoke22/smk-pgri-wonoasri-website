@@ -200,9 +200,23 @@ export default function AdminDashboard() {
     try {
       const response = await fetch('/api/dokumen-kegiatan')
       const data = await response.json()
-      setDokumenList(data)
+
+      // Ensure we always set an array, even if the response is an error
+      if (response.ok && Array.isArray(data)) {
+        setDokumenList(data)
+      } else {
+        setDokumenList([])
+        if (!response.ok) {
+          toast({
+            title: 'Gagal mengambil dokumen',
+            description: data.error || 'Terjadi kesalahan saat mengambil data dokumen',
+            variant: 'destructive'
+          })
+        }
+      }
     } catch (error) {
       console.error('Failed to fetch documents:', error)
+      setDokumenList([])
       toast({
         title: 'Gagal mengambil dokumen',
         description: 'Terjadi kesalahan saat mengambil data dokumen',
